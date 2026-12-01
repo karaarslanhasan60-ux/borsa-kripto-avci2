@@ -1,0 +1,19 @@
+{
+  "name": "Kripto Avcısı - Piyasa Radarı",
+  "short_name": "Kripto Avcısı",
+  "description": "Binance Spot, Binance Alpha ve BIST takip paneli",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1020",
+  "theme_color": "#0b1020",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
