@@ -3,789 +3,641 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<meta name="theme-color" content="#0b1020">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5f8fc">
 <title>Piyasa Radarı</title>
 <style>
-:root {
---bg:#0b1020;--panel:#121a2d;--panel2:#18233a;
---text:#e8eefc;--muted:#91a1bd;--line:#27344c;
---green:#37d39a;--red:#ff687c;--yellow:#f4c35e;--blue:#7da7ff;
+:root{
+ --bg:#f4f7fb;--card:#fff;--text:#172033;--muted:#718096;
+ --blue:#2563eb;--green:#059669;--red:#dc2626;
+ --border:#e5eaf2;--soft:#eef4ff;--shadow:0 5px 22px #1c31500b
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:14px system-ui,Arial}
-header{padding:18px;background:linear-gradient(120deg,#172544,#0b1020);border-bottom:1px solid var(--line)}
-.wrap{max-width:1250px;margin:auto;padding:0 13px}
-h1{font-size:23px;margin:0}
-h2{font-size:17px;margin:0 0 12px}
-h3{font-size:14px;margin:8px 0}
-p{line-height:1.55}
-.small{font-size:12px;color:var(--muted);line-height:1.5}
-nav{display:flex;gap:7px;overflow-x:auto;padding:14px 0}
-button,.tab{background:var(--panel2);border:1px solid var(--line);color:var(--text);padding:10px 13px;border-radius:9px;cursor:pointer;white-space:nowrap}
-button:hover,.active{border-color:var(--blue);background:#213254}
-input,select{background:#0d1527;color:var(--text);border:1px solid var(--line);padding:10px;border-radius:8px;max-width:100%}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;min-width:0}
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.metric strong{display:block;font-size:22px;margin-top:7px}
-.metric span{font-size:12px;color:var(--muted)}
-.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-.tablewrap{overflow-x:auto}
-table{border-collapse:collapse;width:100%;min-width:650px}
-td,th{text-align:left;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
-th{font-size:12px;color:var(--muted)}
-.positive{color:var(--green)}
-.negative{color:var(--red)}
-.warn{color:var(--yellow)}
+body{margin:0;background:var(--bg);color:var(--text);
+ font-family:Arial,Helvetica,sans-serif}
+header{background:#fff;border-bottom:1px solid var(--border);
+ padding:18px 16px;position:sticky;top:0;z-index:10}
+.head{max-width:1200px;margin:auto;display:flex;
+ justify-content:space-between;align-items:center;gap:12px}
+.brand{font-size:22px;font-weight:900;letter-spacing:-.7px}
+.brand span{color:var(--blue)}
+.status{font-size:11px;color:var(--muted);margin-top:5px}
+.wrap{max-width:1200px;margin:auto;padding:16px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.metric,.panel,.coin{background:var(--card);border:1px solid var(--border);
+ border-radius:15px;box-shadow:var(--shadow)}
+.metric{padding:16px}
+.metric small{color:var(--muted);font-size:12px}
+.metric strong{display:block;font-size:23px;margin-top:9px}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:18px 0}
+input,select{background:#fff;border:1px solid var(--border);
+ border-radius:10px;padding:12px;color:var(--text);font-size:14px}
+input{flex:1;min-width:160px}
+button{border:0;border-radius:10px;padding:11px 15px;
+ font-weight:700;cursor:pointer;background:var(--soft);color:var(--blue)}
+button.primary{background:var(--blue);color:white}
+button:disabled{opacity:.5;cursor:not-allowed}
+.tabs{display:flex;gap:7px;overflow-x:auto;padding:2px 0 12px}
+.tabs button{white-space:nowrap;background:#fff;border:1px solid var(--border)}
+.tabs button.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.panel{padding:15px;margin-bottom:15px}
+.panel h3{margin:0 0 12px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.coin{padding:15px;min-width:0}
+.coinhead{display:flex;align-items:center;gap:10px}
+.logo{width:38px;height:38px;border-radius:50%;background:#eef2ff;
+ display:grid;place-items:center;font-weight:900;color:var(--blue);
+ overflow:hidden;flex-shrink:0}
+.logo img{width:100%;height:100%;object-fit:cover}
+.coinname{font-weight:800}
+.symbol{font-size:11px;color:var(--muted);margin-top:4px}
+.venue{margin-left:auto;font-size:10px;padding:5px 7px;
+ border-radius:7px;background:#eef4ff;color:#2454bd;font-weight:800}
+.price{font-size:20px;font-weight:900;margin:15px 0 4px}
+.positive{color:var(--green)}.negative{color:var(--red)}
+.muted{color:var(--muted)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:13px}
+.stat{background:#f7f9fc;border-radius:9px;padding:9px}
+.stat small{display:block;color:var(--muted);font-size:10px}
+.stat b{font-size:13px;display:block;margin-top:5px}
+.pressure{margin-top:12px}
+.presslabel{display:flex;justify-content:space-between;font-size:11px;
+ margin-bottom:6px}
+.bar{height:8px;background:#fee2e2;border-radius:10px;overflow:hidden}
+.buybar{height:100%;background:#10b981;border-radius:10px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.tag{font-size:10px;padding:5px 7px;border-radius:6px;background:#f0f3f8}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.actions a{font-size:11px;text-decoration:none;color:var(--blue);
+ background:#eef4ff;padding:7px 9px;border-radius:7px}
+.actions button{font-size:11px;padding:7px 9px}
+.empty,.loading,.error{padding:25px;text-align:center;color:var(--muted)}
+.error{color:var(--red)}
+.footer{text-align:center;color:var(--muted);font-size:11px;padding:25px}
 .hidden{display:none!important}
-.badge{padding:4px 8px;border-radius:15px;background:#253653;font-size:11px}
-.score{font-size:26px;font-weight:800}
-.bar{height:9px;background:#29354c;border-radius:10px;overflow:hidden;margin:7px 0}
-.bar i{display:block;height:100%;background:var(--green)}
-.signal{font-weight:bold;padding:6px 10px;border-radius:8px;background:#24334c}
-.footer{padding:15px;color:var(--muted);font-size:11px;line-height:1.6}
-@media(max-width:750px){
-.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-.grid2{grid-template-columns:1fr}
-h1{font-size:20px}
-.card{padding:11px}
+.notice{font-size:12px;line-height:1.6;color:var(--muted)}
+@media(max-width:700px){
+ .metrics{grid-template-columns:repeat(2,1fr)}
+ .grid{grid-template-columns:1fr}
+ .brand{font-size:19px}
+ .wrap{padding:11px}
+ .metric{padding:13px}
+ .metric strong{font-size:20px}
+ header{padding:13px}
 }
 </style>
 </head>
 <body>
 
 <header>
-<div class="wrap">
-<h1>📡 PİYASA RADARI</h1>
-<p class="small">BIST · Binance Spot · Binance Alpha | Akıllı fırsat ve para akışı analiz sistemi</p>
-<div id="apiStatus" class="badge">Bağlantı hazırlanıyor...</div>
-</div>
+ <div class="head">
+  <div>
+   <div class="brand">📡 PİYASA <span>RADARI</span></div>
+   <div class="status" id="status">Piyasa bağlantıları bekleniyor...</div>
+  </div>
+  <button class="primary" id="refreshBtn" onclick="refreshAll()">⟳ Yenile</button>
+ </div>
 </header>
 
 <main class="wrap">
 
-<nav>
-<button class="tab active" data-tab="overview">Genel Bakış</button>
-<button class="tab" data-tab="spot">Binance Spot</button>
-<button class="tab" data-tab="alpha">Binance Alpha</button>
-<button class="tab" data-tab="bist">BIST</button>
-<button class="tab" data-tab="watch">Takip Listem</button>
-<button class="tab" data-tab="live">⚡ Canlı Alarmlar</button>
-</nav>
+ <section class="metrics">
+  <div class="metric"><small>Düşük arz coinleri</small><strong id="mSupply">—</strong></div>
+  <div class="metric"><small>Hacmi yükselenler</small><strong id="mVolume">—</strong></div>
+  <div class="metric"><small>En yüksek alıcı baskısı</small><strong id="mBuyer">—</strong></div>
+  <div class="metric"><small>Son güncelleme</small><strong id="mUpdate">—</strong></div>
+ </section>
 
-<section id="overview">
-<div class="grid">
-<div class="card metric"><span>Spot USDT pariteleri</span><strong id="spotCount">—</strong></div>
-<div class="card metric"><span>Fırsat adayları</span><strong id="opportunities">—</strong></div>
-<div class="card metric"><span>Alpha tokenleri</span><strong id="alphaCount">—</strong></div>
-<div class="card metric"><span>Takip listem</span><strong id="watchCount">0</strong></div>
-</div>
+ <section class="panel" style="margin-top:16px">
+  <h3>🔎 Piyasa tarama</h3>
+  <div class="toolbar" style="margin:0">
+   <input id="search" placeholder="Coin adı veya sembol ara...">
+   <select id="sort">
+    <option value="volume">Hacim artışı</option>
+    <option value="change">24 saat değişim</option>
+    <option value="buyer">Alıcı baskısı</option>
+    <option value="market">Piyasa değeri</option>
+   </select>
+   <button onclick="refreshAll()">Verileri güncelle</button>
+  </div>
+ </section>
 
-<div class="card">
-<h2>🔎 Hızlı fırsat taraması</h2>
-<div class="toolbar">
-<select id="scanFilter">
-<option value="all">Bütün pariteler</option>
-<option value="gainers">Yükselenler</option>
-<option value="volume">Yüksek hacim</option>
-<option value="losers">Düşenler</option>
-<option value="opportunities">Fırsat puanı yüksek</option>
-</select>
-<input id="search" placeholder="Coin ara (NMR, EUL...)">
-<button id="refresh">Yenile</button>
-</div>
-<div class="tablewrap">
-<table>
-<thead><tr><th>Coin</th><th>Fiyat</th><th>24s</th><th>Hacim USDT</th><th>İşlem</th></tr></thead>
-<tbody id="marketRows"></tbody>
-</table>
-</div>
-</div>
+ <nav class="tabs">
+  <button class="active" data-tab="all">Tümü</button>
+  <button data-tab="spot">Binance Spot</button>
+  <button data-tab="alpha">Binance Alpha</button>
+  <button data-tab="low">Düşük Arz</button>
+  <button data-tab="surge">Hacim Artışı</button>
+  <button data-tab="buyer">Alıcı Baskısı</button>
+  <button data-tab="watch">Takip Listem</button>
+ </nav>
 
-<div class="card">
-<h2>🧠 Sistem değerlendirmesi</h2>
-<p class="small">
-Fırsat puanı teknik göstergeler, momentum, hacim, alıcı-satıcı dengesi ve işlem yoğunluğu kullanılarak hesaplanır. Eksik veri bulunan alanlar puana dahil edilmez.
-</p>
-<div id="systemSummary" class="small">Piyasa verileri bekleniyor.</div>
-</div>
-</section>
+ <section class="panel">
+  <h3 id="listTitle">📊 Tüm piyasalar</h3>
+  <div class="notice">
+   Düşük arz filtresi: Maksimum arzı doğrulanmış ve 100 milyonun altında olan coinler.
+   Alıcı/satıcı oranı, mevcut mum verisi sağlanıyorsa hesaplanır.
+  </div>
+ </section>
 
-<section id="spot" class="hidden">
-<div class="card">
-<h2>Binance Spot Tarayıcı</h2>
-<input id="spotSearch" placeholder="Coin ara">
-<div class="tablewrap">
-<table>
-<thead><tr><th>Coin</th><th>Fiyat</th><th>24s değişim</th><th>24s hacim</th><th>İşlem</th></tr></thead>
-<tbody id="spotRows"></tbody>
-</table>
-</div>
-</div>
-</section>
+ <div id="message" class="loading">Piyasa verileri yükleniyor...</div>
+ <section id="coins" class="grid"></section>
 
-<section id="alpha" class="hidden">
-<div class="card">
-<h2>Binance Alpha</h2>
-<p class="small">Halka açık Alpha token listesi. API erişimi engellenirse bağlantı durumu gösterilir.</p>
-<input id="alphaSearch" placeholder="Alpha token ara">
-<button id="alphaRefresh">Yenile</button>
-<div id="alphaStatus" class="small">Yükleniyor...</div>
-<div class="tablewrap">
-<table>
-<thead><tr><th>Token</th><th>Chain</th><th>ID</th><th>Takip</th></tr></thead>
-<tbody id="alphaRows"></tbody>
-</table>
-</div>
-</div>
-</section>
+ <section class="panel" style="margin-top:18px">
+  <h3>🔔 Alarm ve takip sistemi</h3>
+  <p class="notice">
+   Sayfa açıkken 2 dakikada bir veri yenilenir. Hacim artışı 2 katı aşan
+   coinler için bildirim oluşturulur. Tarayıcı bildirim izni ayrıca istenir.
+  </p>
+  <div class="actions">
+   <button onclick="enableNotifications()">Bildirimleri aç</button>
+   <button onclick="exportWatch()">Takip listesini dışa aktar</button>
+  </div>
+ </section>
 
-<section id="bist" class="hidden">
-<div class="card">
-<h2>🇹🇷 Borsa İstanbul</h2>
-<p class="small">BIST fiyat verileri için lisanslı veya izinli veri sağlayıcısı gerekir. Veri bağlanmadan otomatik al-sat sinyali üretilmez.</p>
-<div class="toolbar">
-<input id="bistSymbol" placeholder="Hisse kodu">
-<button id="addBist">Hisse ekle</button>
-</div>
-<div id="bistRows"></div>
-</div>
-</section>
+ <section class="panel">
+  <h3>ℹ️ Veri ve analiz açıklaması</h3>
+  <p class="notice">
+   Spot verileri Binance halka açık piyasa API'sinden alınır.
+   Alpha verileri Binance Alpha halka açık uç noktalarından alınır.
+   Maksimum arz ve proje açıklamaları CoinGecko verileriyle eşleştirilir.
+   CoinGecko eşleşmesi bulunamazsa maksimum arz doğrulanmış sayılmaz.
+   Alıcı baskısı, mum verisindeki taker buy hacminin toplam işlem hacmine
+   oranıdır; emir defteri veya gelecekteki fiyat hareketi anlamına gelmez.
+   Bu uygulama yatırım tavsiyesi değildir.
+  </p>
+ </section>
 
-<section id="watch" class="hidden">
-<div class="card">
-<h2>⭐ Takip Listem</h2>
-<div id="watchList"></div>
-<h3>BIST takip listesi</h3>
-<div id="bistWatch"></div>
-</div>
-</section>
-
-<section id="live" class="hidden">
-<div class="card">
-<h2>⚡ Canlı Fırsat Alarm Merkezi</h2>
-<div class="toolbar">
-<button id="liveStart">▶ Başlat</button>
-<button id="liveStop">■ Durdur</button>
-<button id="notifyEnable">🔔 Bildirim izni</button>
-</div>
-<div class="grid">
-<div class="card metric"><span>Bağlantı</span><strong id="liveStatus">Kapalı</strong></div>
-<div class="card metric"><span>Alarm sayısı</span><strong id="liveAlarmCount">0</strong></div>
-<div class="card metric"><span>Son güncelleme</span><strong id="liveLast">—</strong></div>
-<div class="card metric"><span>İzlenen pariteler</span><strong id="liveSymbols">—</strong></div>
-</div>
-<div class="toolbar">
-<label class="small">1 dk momentum % <input id="momentumThreshold" type="number" value="1.5" step=".1"></label>
-<label class="small">Minimum hacim USDT <input id="minVol" type="number" value="1000000"></label>
-<label class="small">24s değişim % <input id="dailyThreshold" type="number" value="3"></label>
-</div>
-<label><input id="soundOn" type="checkbox" checked> Ses</label>
-<label><input id="notifyOn" type="checkbox" checked> Bildirim</label>
-<div class="tablewrap">
-<table>
-<thead><tr><th>Saat</th><th>Coin</th><th>Alarm</th><th>Fiyat</th><th>Açıklama</th></tr></thead>
-<tbody id="liveAlerts"></tbody>
-</table>
-</div>
-</div>
-</section>
-
-<section id="analysis" class="hidden">
-<div class="card">
-<div class="toolbar">
-<button id="backMarket">← Piyasaya dön</button>
-<button id="reanalyze">Analizi yenile</button>
-</div>
-<h2 id="analysisTitle">Coin Analizi</h2>
-<div class="grid">
-<div class="card metric"><span>Fırsat puanı</span><strong id="totalScore">—</strong></div>
-<div class="card metric"><span>RSI (14)</span><strong id="rsiValue">—</strong></div>
-<div class="card metric"><span>MACD</span><strong id="macdValue">—</strong></div>
-<div class="card metric"><span>EMA 20 / 50</span><strong id="emaValue">—</strong></div>
-</div>
-<div class="card">
-<h2>🎯 Sistem kararı</h2>
-<div id="decision" class="signal">Analiz bekleniyor</div>
-<p id="decisionReason" class="small"></p>
-</div>
-<div class="card">
-<h2>💰 Alıcı / Satıcı Baskısı</h2>
-<div class="grid2">
-<div>
-<span class="small">Alış hacmi</span>
-<strong id="buyVolume">—</strong>
-<div class="bar"><i id="buyBar"></i></div>
-</div>
-<div>
-<span class="small">Satış hacmi</span>
-<strong id="sellVolume">—</strong>
-<div class="bar"><i id="sellBar" style="background:var(--red)"></i></div>
-</div>
-</div>
-<div class="grid">
-<div class="metric"><span>Alış oranı</span><strong id="buyPercent">—</strong></div>
-<div class="metric"><span>Satış oranı</span><strong id="sellPercent">—</strong></div>
-<div class="metric"><span>Net akış</span><strong id="netFlow">—</strong></div>
-<div class="metric"><span>İşlem sayısı</span><strong id="tradeCount">—</strong></div>
-</div>
-<p id="flowComment" class="small"></p>
-</div>
-<div class="card">
-<h2>📊 Hacim Analizi</h2>
-<div class="grid">
-<div class="metric"><span>Son mum hacmi</span><strong id="lastVolume">—</strong></div>
-<div class="metric"><span>Ortalama hacim</span><strong id="avgVolume">—</strong></div>
-<div class="metric"><span>Hacim değişimi</span><strong id="volumeRatio">—</strong></div>
-<div class="metric"><span>Momentum</span><strong id="momentumValue">—</strong></div>
-</div>
-<p id="volumeComment" class="small"></p>
-</div>
-<div class="card">
-<h2>📈 Teknik Analiz</h2>
-<div id="technicalDetails" class="small"></div>
-</div>
-<div class="card">
-<h2>⚠️ Risk Değerlendirmesi</h2>
-<div id="riskDetails" class="small"></div>
-</div>
-</div>
-</section>
-
-<div class="footer">
-Bu uygulama yatırım tavsiyesi değildir. Sinyaller olasılık ve gösterge temellidir. Hiçbir puan gelecekteki fiyat hareketini garanti etmez. Gerçek işlem yapmadan önce likidite, spread, haberler ve risk kontrolü yapılmalıdır.
-</div>
+ <div class="footer">
+  PİYASA RADARI · Canlı piyasa verileri · <span id="version">v2.0</span>
+ </div>
 </main>
 
 <script>
 "use strict";
 
-const SPOT="https://data-api.binance.vision/api/v3";
-const ALPHA="https://www.binance.com/bapi/defi/v1/public";
-
-let allSpot=[];
-let alphaTokens=[];
-let selectedCoin=null;
-let liveWs=null;
-let liveOn=false;
-let liveCount=0;
-let priceHistory=new Map();
-let cooldown=new Map();
-
-let watch=JSON.parse(localStorage.getItem("pr_watch")||"[]");
-let bist=JSON.parse(localStorage.getItem("pr_bist")||
-'["THYAO","ASELS","TUPRS","FROTO","AKBNK","GARAN","BIMAS","KCHOL"]');
-
-const $=id=>document.getElementById(id);
-
-const fmt=n=>{
- if(!Number.isFinite(+n))return "—";
- return (+n).toLocaleString("tr-TR",{maximumFractionDigits:6});
+const API = {
+ spot:"https://data-api.binance.vision/api/v3",
+ alpha:"https://www.binance.com/bapi/defi/v1/public",
+ cg:"https://api.coingecko.com/api/v3"
 };
 
-const pct=n=>(n>=0?"+":"")+Number(n).toFixed(2)+"%";
-
-async function api(url){
- const r=await fetch(url);
- if(!r.ok)throw Error("HTTP "+r.status);
- return r.json();
-}
-
-function save(){
- localStorage.setItem("pr_watch",JSON.stringify(watch));
- localStorage.setItem("pr_bist",JSON.stringify(bist));
- renderWatch();
- renderBist();
-}
-
-function addWatch(s){
- if(!watch.includes(s))watch.push(s);
- save();
-}
-
-function removeWatch(s){
- watch=watch.filter(x=>x!==s);
- save();
-}
-
-function renderWatch(){
- $("watchCount").textContent=watch.length;
- $("watchList").innerHTML=watch.map(s=>
- `<span class="badge">${s}
- <button onclick="removeWatch('${s}')">×</button></span>`
- ).join(" ")||"Henüz takip yok.";
- $("bistWatch").textContent=bist.join(" · ");
-}
-
-function renderBist(){
- $("bistRows").innerHTML=bist.map(s=>
- `<div class="card">
- <b>${s}</b> <span class="warn">Canlı fiyat verisi bağlı değil</span>
- <button onclick="delBist('${s}')">Sil</button>
- </div>`
- ).join("");
-}
-
-function delBist(s){
- bist=bist.filter(x=>x!==s);
- save();
-}
-
-function opportunity(t){
- return t.change>3 && t.volume>1000000;
-}
-
-async function loadSpot(){
- $("apiStatus").textContent="Binance API sorgulanıyor...";
- try{
-  const [info,ticks]=await Promise.all([
-   api(SPOT+"/exchangeInfo"),
-   api(SPOT+"/ticker/24hr")
-  ]);
-
-  const symbols=new Set(info.symbols.filter(s=>
-   s.status==="TRADING" &&
-   s.quoteAsset==="USDT" &&
-   s.isSpotTradingAllowed
-  ).map(s=>s.symbol));
-
-  allSpot=ticks.filter(t=>symbols.has(t.symbol)).map(t=>({
-   symbol:t.symbol,
-   base:t.symbol.replace(/USDT$/,""),
-   price:+t.lastPrice,
-   change:+t.priceChangePercent,
-   volume:+t.quoteVolume,
-   trades:+t.count
-  })).sort((a,b)=>b.volume-a.volume);
-
-  $("spotCount").textContent=allSpot.length;
-  $("opportunities").textContent=allSpot.filter(opportunity).length;
-  $("apiStatus").textContent="Binance Spot bağlantısı aktif";
-
-  renderMarket();
-  renderSpot();
- }catch(e){
-  $("apiStatus").textContent="Binance API bağlantı hatası";
-  $("marketRows").innerHTML="<tr><td colspan='5'>Veri alınamadı.</td></tr>";
- }
-}
-
-function renderMarket(){
- let filter=$("scanFilter").value;
- let q=$("search").value.toUpperCase();
-
- let arr=allSpot.filter(t=>
- t.base.includes(q)||t.symbol.includes(q));
-
- if(filter==="gainers")arr=arr.filter(t=>t.change>0).sort((a,b)=>b.change-a.change);
- if(filter==="losers")arr=arr.filter(t=>t.change<0).sort((a,b)=>a.change-b.change);
- if(filter==="volume")arr=arr.filter(t=>t.volume>1000000);
- if(filter==="opportunities")arr=arr.filter(opportunity);
-
- $("marketRows").innerHTML=arr.slice(0,100).map(t=>`
- <tr>
- <td><b>${t.base}</b>/USDT</td>
- <td>${fmt(t.price)}</td>
- <td class="${t.change>=0?"positive":"negative"}">${pct(t.change)}</td>
- <td>${fmt(t.volume)}</td>
- <td>
- <button onclick="addWatch('${t.base}')">☆</button>
- <button onclick="analyzeCoin('${t.base}')">Analiz</button>
- </td>
- </tr>`).join("")||"<tr><td colspan='5'>Sonuç bulunamadı.</td></tr>";
-}
-
-function renderSpot(){
- let q=$("spotSearch").value.toUpperCase();
- let arr=allSpot.filter(t=>t.base.includes(q)).slice(0,150);
- $("spotRows").innerHTML=arr.map(t=>`
- <tr>
- <td>${t.base}</td>
- <td>${fmt(t.price)}</td>
- <td class="${t.change>=0?"positive":"negative"}">${pct(t.change)}</td>
- <td>${fmt(t.volume)}</td>
- <td><button onclick="addWatch('${t.base}')">☆ Takip</button>
- <button onclick="analyzeCoin('${t.base}')">Analiz</button></td>
- </tr>`).join("");
-}
-
-async function loadAlpha(){
- $("alphaStatus").textContent="Alpha listesi yükleniyor...";
- try{
-  const j=await api(ALPHA+"/wallet-direct/buw/wallet/cex/alpha/all/token/list");
-  alphaTokens=j.data||j.tokens||[];
-  $("alphaCount").textContent=alphaTokens.length;
-  $("alphaStatus").textContent=alphaTokens.length+" token bulundu.";
-  renderAlpha();
- }catch(e){
-  $("alphaStatus").textContent="Alpha API erişimi başarısız. CORS veya endpoint kısıtı olabilir.";
-  $("alphaCount").textContent="—";
- }
-}
-
-function renderAlpha(){
- let q=$("alphaSearch").value.toUpperCase();
- let arr=alphaTokens.filter(t=>JSON.stringify(t).toUpperCase().includes(q)).slice(0,200);
- $("alphaRows").innerHTML=arr.map(t=>{
-  let name=t.symbol||t.tokenName||t.name||"Token";
-  let chain=t.chainName||t.chain||"—";
-  let id=t.tokenId||t.id||t.contractAddress||"";
-  return `<tr><td>${name}</td><td>${chain}</td><td>${id}</td>
-  <td><button onclick="addWatch('ALPHA:${name}')">Takip</button></td></tr>`;
- }).join("");
-}
-
-// TEKNİK GÖSTERGELER
-
-function ema(data,period){
- if(data.length<period)return null;
- let k=2/(period+1);
- let value=data.slice(0,period).reduce((a,b)=>a+b,0)/period;
- for(let i=period;i<data.length;i++)
-  value=data[i]*k+value*(1-k);
- return value;
-}
-
-function rsi(data,period=14){
- if(data.length<=period)return null;
- let gains=0,losses=0;
- for(let i=1;i<=period;i++){
-  let d=data[i]-data[i-1];
-  if(d>0)gains+=d;
-  else losses-=d;
- }
- let avgG=gains/period,avgL=losses/period;
- for(let i=period+1;i<data.length;i++){
-  let d=data[i]-data[i-1];
-  avgG=(avgG*(period-1)+Math.max(d,0))/period;
-  avgL=(avgL*(period-1)+Math.max(-d,0))/period;
- }
- if(avgL===0)return 100;
- return 100-(100/(1+avgG/avgL));
-}
-
-function macd(data){
- const fast=[],slow=[];
- for(let i=0;i<data.length;i++){
-  fast.push(ema(data.slice(0,i+1),12));
-  slow.push(ema(data.slice(0,i+1),26));
- }
- const valid=fast.map((v,i)=>v!==null&&slow[i]!==null?v-slow[i]:null).filter(v=>v!==null);
- if(valid.length<9)return null;
- const line=valid[valid.length-1];
- const signal=ema(valid,9);
- return {line,signal,hist:line-signal};
-}
-
-async function analyzeCoin(base){
- selectedCoin=base;
- $("analysisTitle").textContent=base+"/USDT – Detaylı Analiz";
- $("overview").classList.add("hidden");
- $("spot").classList.add("hidden");
- $("analysis").classList.remove("hidden");
-
- $("decision").textContent="Veriler alınıyor...";
- $("decisionReason").textContent="";
-
- try{
-  const symbol=base+"USDT";
-  const candles=await api(SPOT+"/klines?symbol="+symbol+"&interval=5m&limit=200");
-
-  if(!Array.isArray(candles)||candles.length<60)
-   throw Error("Yeterli mum verisi yok.");
-
-  const closes=candles.map(c=>+c[4]);
-  const volumes=candles.map(c=>+c[7]);
-  const buyQuotes=candles.map(c=>+c[10]);
-  const totalQuotes=volumes;
-  const trades=candles.map(c=>+c[8]);
-
-  const last=closes[closes.length-1];
-  const prev=closes[closes.length-2];
-  const r=rsi(closes);
-  const e20=ema(closes,20);
-  const e50=ema(closes,50);
-  const m=macd(closes);
-
-  const recent=candles.slice(-12);
-  const buy=recent.reduce((s,c)=>s+(+c[10]),0);
-  const total=recent.reduce((s,c)=>s+(+c[7]),0);
-  const sell=Math.max(0,total-buy);
-  const buyPct=total>0?buy/total*100:null;
-  const sellPct=total>0?sell/total*100:null;
-  const net=buy-sell;
-
-  const recentVol=volumes[volumes.length-1];
-  const avgVol=volumes.slice(-21,-1).reduce((a,b)=>a+b,0)/20;
-  const volRatio=avgVol>0?recentVol/avgVol:null;
-
-  const priceMomentum=(last-closes[closes.length-13])/closes[closes.length-13]*100;
-
-  const avgTrades=trades.slice(-20).reduce((a,b)=>a+b,0)/20;
-  const lastTrades=trades[trades.length-1];
-
-  let score=0;
-  let reasons=[];
-
-  if(r!==null){
-   if(r>50&&r<68){score+=15;reasons.push("RSI pozitif bölgede.");}
-   else if(r>=68){score-=5;reasons.push("RSI aşırı alım bölgesine yaklaşıyor.");}
-   else if(r<35){score+=5;reasons.push("RSI düşük; tepki ihtimali var ancak düşüş riski sürüyor.");}
-  }
-
-  if(e20!==null&&e50!==null){
-   if(e20>e50){score+=15;reasons.push("EMA20, EMA50 üzerinde.");}
-   else{score-=8;reasons.push("EMA20, EMA50 altında.");}
-  }
-
-  if(m){
-   if(m.hist>0){score+=12;reasons.push("MACD pozitif.");}
-   else{score-=8;reasons.push("MACD negatif.");}
-  }
-
-  if(buyPct!==null){
-   if(buyPct>58){score+=20;reasons.push("Alıcı hacmi satıcı hacminden güçlü.");}
-   else if(buyPct<42){score-=15;reasons.push("Satış hacmi baskın.");}
-   else reasons.push("Alış-satış dengesi nötr.");
-  }
-
-  if(volRatio!==null){
-   if(volRatio>2){score+=15;reasons.push("Son mumda olağan dışı hacim artışı.");}
-   else if(volRatio>1.3){score+=8;reasons.push("Hacim ortalamanın üzerinde.");}
-  }
-
-  if(priceMomentum>0.5){score+=10;reasons.push("Kısa dönem momentum pozitif.");}
-  else if(priceMomentum< -0.5){score-=8;reasons.push("Kısa dönem momentum negatif.");}
-
-  if(lastTrades>avgTrades*1.5){score+=5;reasons.push("İşlem sayısı ortalamanın üzerinde.");}
-
-  score=Math.max(0,Math.min(100,score+35));
-
-  let decision="BEKLE";
-  if(score>=75&&buyPct>55&&priceMomentum>0)decision="AL ADAYI";
-  else if(score>=60)decision="İZLE";
-  else if(score<35||buyPct<40)decision="SATIŞ RİSKİ";
-
-  $("totalScore").textContent=score+"/100";
-  $("rsiValue").textContent=r===null?"—":r.toFixed(2);
-  $("macdValue").textContent=m?m.hist.toFixed(6):"—";
-  $("emaValue").textContent=e20&&e50?fmt(e20)+" / "+fmt(e50):"—";
-
-  $("buyVolume").textContent=fmt(buy)+" USDT";
-  $("sellVolume").textContent=fmt(sell)+" USDT";
-  $("buyPercent").textContent=buyPct===null?"—":buyPct.toFixed(1)+"%";
-  $("sellPercent").textContent=sellPct===null?"—":sellPct.toFixed(1)+"%";
-  $("netFlow").textContent=fmt(net)+" USDT";
-  $("netFlow").className=net>=0?"positive":"negative";
-  $("tradeCount").textContent=recent.reduce((a,c)=>a+(+c[8]),0).toLocaleString("tr-TR");
-
-  $("buyBar").style.width=(buyPct||0)+"%";
-  $("sellBar").style.width=(sellPct||0)+"%";
-
-  $("flowComment").textContent=buyPct>58?
-  "Alıcı tarafın işlem hacmi belirgin şekilde yüksek.":
-  buyPct<42?
-  "Satıcı tarafın işlem hacmi belirgin şekilde yüksek.":
-  "Alıcı ve satıcı hacimleri birbirine yakın.";
-
-  $("lastVolume").textContent=fmt(recentVol);
-  $("avgVolume").textContent=fmt(avgVol);
-  $("volumeRatio").textContent=volRatio===null?"—":volRatio.toFixed(2)+" kat";
-  $("momentumValue").textContent=pct(priceMomentum);
-
-  $("volumeComment").textContent=volRatio>2?
-  "Hacimde olağan dışı artış var. Fiyat hareketinin devam edip etmediği izlenmeli.":
-  "Hacim artışı tek başına güçlü bir sinyal oluşturmuyor.";
-
-  $("decision").textContent=decision+" · "+score+"/100";
-  $("decisionReason").textContent=reasons.join(" ");
-
-  $("technicalDetails").innerHTML=`
-  Son fiyat: ${fmt(last)}<br>
-  Önceki mum: ${fmt(prev)}<br>
-  EMA20: ${fmt(e20)}<br>
-  EMA50: ${fmt(e50)}<br>
-  RSI: ${r===null?"Yetersiz veri":r.toFixed(2)}<br>
-  MACD histogramı: ${m?fmt(m.hist):"Yetersiz veri"}<br>
-  Analiz zaman dilimi: 5 dakika
-  `;
-
-  $("riskDetails").textContent=
-  "Bu puan kesin başarı olasılığı değildir. Ani fiyat hareketleri, düşük likidite, spread, haberler ve piyasa koşulları nedeniyle sinyal geçersizleşebilir. RSI, MACD ve hacim göstergeleri tek başına işlem kararı için yeterli değildir.";
-
- }catch(e){
-  $("decision").textContent="ANALİZ TAMAMLANAMADI";
-  $("decisionReason").textContent=e.message;
- }
-}
-
-$("backMarket").onclick=()=>{
- $("analysis").classList.add("hidden");
- $("overview").classList.remove("hidden");
+const state = {
+ coins:[],
+ tab:"all",
+ watch:JSON.parse(localStorage.getItem("pr_watch")||"[]"),
+ previousVolumes:JSON.parse(localStorage.getItem("pr_volumes")||"{}"),
+ loading:false,
+ errors:[]
 };
 
-$("reanalyze").onclick=()=>selectedCoin&&analyzeCoin(selectedCoin);
+const $ = id => document.getElementById(id);
+const number = n => Number(n)||0;
 
-// CANLI MOMENTUM
+function fmt(n){
+ n=Number(n);
+ if(!Number.isFinite(n)) return "—";
+ if(n>=1) return n.toLocaleString("tr-TR",{maximumFractionDigits:4});
+ if(n>0) return n.toLocaleString("tr-TR",{maximumFractionDigits:8});
+ return "—";
+}
+function money(n){
+ n=Number(n);
+ if(!Number.isFinite(n)) return "—";
+ return "$"+n.toLocaleString("en-US",{maximumFractionDigits:n<1?8:2});
+}
+function compact(n){
+ n=Number(n)||0;
+ if(n>=1e9)return (n/1e9).toFixed(2)+" Mr";
+ if(n>=1e6)return (n/1e6).toFixed(2)+" Mn";
+ if(n>=1e3)return (n/1e3).toFixed(1)+" B";
+ return n.toFixed(0);
+}
+function safeText(s){
+ return String(s??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+function unwrap(json){
+ let d=json;
+ for(let i=0;i<3;i++){
+  if(d && typeof d==="object" && "data" in d)d=d.data;
+  else break;
+ }
+ return d;
+}
+async function get(url){
+ const r=await fetch(url,{cache:"no-store"});
+ if(!r.ok)throw new Error("HTTP "+r.status);
+ return await r.json();
+}
+async function getSpotKlines(symbol){
+ const url=API.spot+"/klines?symbol="+encodeURIComponent(symbol)+
+ "&interval=1m&limit=12";
+ return await get(url);
+}
+async function getAlphaKlines(symbol){
+ const url=API.alpha+"/alpha-trade/klines?symbol="+
+ encodeURIComponent(symbol)+"&interval=1m&limit=12";
+ return unwrap(await get(url));
+}
+function calcPressure(candles){
+ if(!Array.isArray(candles)||candles.length<5)return null;
+ const rows=candles.slice(-5);
+ let total=0,buy=0;
+ rows.forEach(k=>{
+  total+=number(k[7]);
+  buy+=number(k[10]);
+ });
+ if(!total)return null;
+ const b=Math.max(0,Math.min(100,buy/total*100));
+ return {buy:b,sell:100-b};
+}
+function calcVolume(candles){
+ if(!Array.isArray(candles)||candles.length<10)return null;
+ const old=candles.slice(-10,-5);
+ const recent=candles.slice(-5);
+ const sum=a=>a.reduce((s,k)=>s+number(k[7]),0);
+ const a=sum(old),b=sum(recent);
+ if(a<=0)return null;
+ return b/a;
+}
+function normalizeTicker(t){
+ if(Array.isArray(t))t=t[0];
+ if(!t||typeof t!=="object")return {};
+ return t;
+}
 
-function liveStart(){
- if(liveOn)return;
- liveOn=true;
- $("liveStatus").textContent="Bağlanıyor...";
-
- try{
-  liveWs=new WebSocket("wss://data-stream.binance.vision/ws/!miniTicker@arr");
-
-  liveWs.onopen=()=>{
-   $("liveStatus").textContent="CANLI";
-   $("liveSymbols").textContent="USDT pariteleri";
-  };
-
-  liveWs.onmessage=e=>{
-   const arr=JSON.parse(e.data);
-   const now=Date.now();
-
-   for(const t of arr){
-    if(!t.s.endsWith("USDT"))continue;
-
-    const price=+t.c;
-    const open=+t.o;
-    const volume=+t.q;
-    if(!price||!open)continue;
-
-    let hist=priceHistory.get(t.s)||[];
-    hist.push({time:now,price});
-    hist=hist.filter(x=>now-x.time<=65000);
-    priceHistory.set(t.s,hist);
-
-    if(hist.length<2)continue;
-
-    const momentum=(price-hist[0].price)/hist[0].price*100;
-    const daily=(price-open)/open*100;
-
-    const threshold=+$("momentumThreshold").value||1.5;
-    const minVol=+$("minVol").value||1000000;
-    const dailyThreshold=+$("dailyThreshold").value||3;
-
-    if(momentum>=threshold&&daily>=dailyThreshold&&volume>=minVol){
-     if(now-(cooldown.get(t.s)||0)<900000)continue;
-     cooldown.set(t.s,now);
-     liveAlert(t.s,price,momentum,daily,volume);
-    }
+// CoinGecko arz verisi: ilk 4 sayfa taranır.
+// Bu kapsam tüm coin evrenini garanti etmez.
+async function loadSupplyData(){
+ const pages=[1,2,3,4];
+ const results=await Promise.allSettled(pages.map(p=>
+  get(API.cg+"/coins/markets?vs_currency=usd&order=market_cap_desc"+
+  "&per_page=250&page="+p+"&sparkline=false")
+ ));
+ const map=new Map();
+ results.forEach(r=>{
+  if(r.status!=="fulfilled"||!Array.isArray(r.value))return;
+  r.value.forEach(c=>{
+   if(c.symbol){
+    map.set(c.symbol.toUpperCase(),{
+     maxSupply:c.max_supply,
+     circulating:c.circulating_supply,
+     marketCap:c.market_cap,
+     image:c.image,
+     cgId:c.id,
+     name:c.name,
+     price:c.current_price
+    });
    }
-
-   $("liveLast").textContent=new Date().toLocaleTimeString("tr-TR");
-  };
-
-  liveWs.onerror=()=>{$("liveStatus").textContent="Bağlantı hatası";};
-
-  liveWs.onclose=()=>{
-   $("liveStatus").textContent=liveOn?"Bağlantı kesildi":"Durduruldu";
-   if(liveOn)setTimeout(()=>{
-    if(liveOn){liveOn=false;liveStart();}
-   },5000);
-  };
-
- }catch(e){
-  liveOn=false;
-  $("liveStatus").textContent="Bağlantı kurulamadı";
- }
+  });
+ });
+ if(!map.size)throw new Error("CoinGecko arz verisi alınamadı");
+ return map;
 }
 
-function liveStop(){
- liveOn=false;
- if(liveWs){
-  liveWs.onclose=null;
-  liveWs.close();
-  liveWs=null;
- }
- $("liveStatus").textContent="Durduruldu";
-}
+async function loadSpot(supplyMap){
+ const [exchange,tickers]=await Promise.all([
+  get(API.spot+"/exchangeInfo"),
+  get(API.spot+"/ticker/24hr")
+ ]);
+ const allowed=new Set(
+  exchange.symbols
+   .filter(s=>s.status==="TRADING"&&s.quoteAsset==="USDT")
+   .map(s=>s.symbol)
+ );
+ const rows=tickers.filter(t=>allowed.has(t.symbol));
+ rows.sort((a,b)=>number(b.quoteVolume)-number(a.quoteVolume));
 
-function liveAlert(symbol,price,momentum,daily,volume){
- liveCount++;
- $("liveAlarmCount").textContent=liveCount;
-
- const time=new Date().toLocaleTimeString("tr-TR");
- const reason=`1 dk +${momentum.toFixed(2)}% · 24s ${pct(daily)} · hacim ${fmt(volume)}`;
-
- const row=document.createElement("tr");
- [time,symbol,"⚡ Momentum",fmt(price),reason].forEach(v=>{
-  const td=document.createElement("td");
-  td.textContent=v;
-  row.appendChild(td);
+ // En yüksek hacimli ilk 35 coin için kısa dönem mum analizi
+ const selected=rows.slice(0,35);
+ const details=await Promise.allSettled(selected.map(async t=>{
+  const candles=await getSpotKlines(t.symbol);
+  return {symbol:t.symbol,pressure:calcPressure(candles),
+   volumeRatio:calcVolume(candles)};
+ }));
+ const detailMap=new Map();
+ details.forEach(r=>{
+  if(r.status==="fulfilled")detailMap.set(r.value.symbol,r.value);
  });
 
- $("liveAlerts").prepend(row);
+ return rows.map(t=>{
+  const symbol=t.symbol.replace(/USDT$/,"");
+  const supply=supplyMap.get(symbol);
+  const detail=detailMap.get(t.symbol)||{};
+  return {
+   id:"spot_"+t.symbol,venue:"SPOT",symbol,
+   name:supply?.name||symbol,
+   price:number(t.lastPrice),
+   change:number(t.priceChangePercent),
+   volume:number(t.quoteVolume),
+   marketCap:number(supply?.marketCap),
+   maxSupply:supply?.maxSupply,
+   circulating:supply?.circulating,
+   image:supply?.image,
+   cgId:supply?.cgId,
+   pressure:detail.pressure,
+   volumeRatio:detail.volumeRatio,
+   supplyKnown:supply?.maxSupply!==null&&
+     supply?.maxSupply!==undefined&&number(supply?.maxSupply)>0
+  };
+ });
+}
 
- while($("liveAlerts").children.length>100)
-  $("liveAlerts").lastChild.remove();
-
- if($("notifyOn").checked&&"Notification" in window&&Notification.permission==="granted"){
-  new Notification("Piyasa Radarı: "+symbol,{body:reason});
+function pick(obj,keys){
+ for(const key of keys){
+  if(obj&&obj[key]!==undefined&&obj[key]!==null&&obj[key]!=="")
+   return obj[key];
  }
+ return null;
+}
+function normalizeAlphaToken(t){
+ const symbol=pick(t,["symbol","tokenSymbol","asset","ticker"]);
+ const tokenId=pick(t,["alphaId","tokenId","id","chainId"]);
+ if(!symbol)return null;
+ return {
+  tokenId:String(tokenId??""),
+  symbol:String(symbol).toUpperCase(),
+  name:pick(t,["name","tokenName","fullName"])||symbol,
+  image:pick(t,["logoUrl","logo","icon","image"]),
+  totalSupply:number(pick(t,["totalSupply","total_supply"])),
+  raw:t
+ };
+}
+async function loadAlpha(supplyMap){
+ const json=await get(API.alpha+
+ "/wallet-direct/buw/wallet/cex/alpha/all/token/list");
+ const list=unwrap(json);
+ if(!Array.isArray(list))throw new Error("Alpha token listesi beklenen formatta değil");
 
- if($("soundOn").checked){
+ const tokens=list.map(normalizeAlphaToken).filter(t=>t&&t.tokenId);
+ const chosen=tokens.slice(0,100);
+
+ const results=await Promise.allSettled(chosen.map(async t=>{
+  const symbol="ALPHA_"+t.tokenId+"USDT";
+  const tickerJson=await get(API.alpha+
+   "/alpha-trade/ticker?symbol="+encodeURIComponent(symbol));
+  const ticker=normalizeTicker(unwrap(tickerJson));
+  let candles=null;
+  try{candles=unwrap(await getAlphaKlines(symbol));}catch(e){}
+  return {token:t,ticker,candles};
+ }));
+
+ return results.filter(r=>r.status==="fulfilled").map(r=>{
+  const {token:t,ticker,candles}=r.value;
+  const supply=supplyMap.get(t.symbol);
+  const price=number(pick(ticker,["lastPrice","price","last"]));
+  const quoteVolume=number(pick(ticker,["quoteVolume","quoteVol","volumeQuote"]));
+  const change=number(pick(ticker,["priceChangePercent","changePercent","priceChange"]));
+  return {
+   id:"alpha_"+t.tokenId,venue:"ALPHA",
+   symbol:t.symbol,name:t.name,
+   price,change,volume:quoteVolume,
+   marketCap:number(supply?.marketCap),
+   maxSupply:supply?.maxSupply,
+   circulating:supply?.circulating,
+   image:t.image||supply?.image,
+   cgId:supply?.cgId,
+   pressure:calcPressure(candles),
+   volumeRatio:calcVolume(candles),
+   supplyKnown:supply?.maxSupply!==null&&
+    supply?.maxSupply!==undefined&&number(supply?.maxSupply)>0,
+   alphaTotalSupply:t.totalSupply
+  };
+ });
+}
+
+function isLow(c){
+ return c.supplyKnown&&c.maxSupply>0&&c.maxSupply<100000000;
+}
+function notify(text){
+ if("Notification" in window&&Notification.permission==="granted"){
+  try{new Notification("Piyasa Radarı",{body:text});}catch(e){}
+ }
+}
+function checkVolumeAlerts(coins){
+ coins.forEach(c=>{
+  if(!c.volumeRatio||c.volumeRatio<2)return;
+  const key=c.id;
+  const old=state.previousVolumes[key]||0;
+  if(old<2){
+   notify(c.symbol+" hacmi son 5 dakikada önceki 5 dakikaya göre "+
+    c.volumeRatio.toFixed(1)+" kat arttı.");
+  }
+  state.previousVolumes[key]=c.volumeRatio;
+ });
+ localStorage.setItem("pr_volumes",JSON.stringify(state.previousVolumes));
+}
+
+async function refreshAll(){
+ if(state.loading)return;
+ state.loading=true;
+ $("refreshBtn").disabled=true;
+ $("message").className="loading";
+ $("message").textContent="Spot, Alpha ve arz verileri alınıyor...";
+ $("coins").innerHTML="";
+ state.errors=[];
+
+ try{
+  let supplyMap;
   try{
-   const ac=new AudioContext();
-   const osc=ac.createOscillator();
-   osc.connect(ac.destination);
-   osc.frequency.value=880;
-   osc.start();
-   osc.stop(ac.currentTime+.2);
-  }catch(e){}
+   supplyMap=await loadSupplyData();
+  }catch(e){
+   supplyMap=new Map();
+   state.errors.push("CoinGecko arz verisi: "+e.message);
+  }
+
+  const [spotResult,alphaResult]=await Promise.allSettled([
+   loadSpot(supplyMap),loadAlpha(supplyMap)
+  ]);
+
+  const spot=spotResult.status==="fulfilled"?spotResult.value:[];
+  const alpha=alphaResult.status==="fulfilled"?alphaResult.value:[];
+
+  if(spotResult.status==="rejected")
+   state.errors.push("Spot: "+spotResult.reason.message);
+  if(alphaResult.status==="rejected")
+   state.errors.push("Alpha: "+alphaResult.reason.message);
+
+  state.coins=[...spot,...alpha];
+  checkVolumeAlerts(state.coins);
+
+  $("status").textContent=
+   "Spot: "+(spotResult.status==="fulfilled"?"Bağlı":"Hata")+
+   " · Alpha: "+(alphaResult.status==="fulfilled"?"Bağlı":"Hata")+
+   " · CoinGecko: "+(supplyMap.size?"Veri alındı":"Erişilemedi");
+
+  $("mSupply").textContent=state.coins.filter(isLow).length;
+  $("mVolume").textContent=state.coins.filter(c=>c.volumeRatio>=2).length;
+
+  const pressures=state.coins.filter(c=>c.pressure);
+  $("mBuyer").textContent=pressures.length?
+   Math.max(...pressures.map(c=>c.pressure.buy)).toFixed(1)+"%":"—";
+  $("mUpdate").textContent=new Date().toLocaleTimeString("tr-TR",
+   {hour:"2-digit",minute:"2-digit"});
+
+  if(!state.coins.length){
+   $("message").className="error";
+   $("message").textContent="Piyasa verisi alınamadı. "+state.errors.join(" | ");
+  }else{
+   $("message").className=state.errors.length?"error":"hidden";
+   $("message").textContent=state.errors.join(" | ");
+  }
+  render();
+ }catch(e){
+  $("message").className="error";
+  $("message").textContent="Veri yükleme hatası: "+e.message;
+  $("status").textContent="Bağlantı hatası";
+ }finally{
+  state.loading=false;
+  $("refreshBtn").disabled=false;
  }
 }
 
-// NAVİGASYON VE OLAYLAR
+function getFiltered(){
+ let list=[...state.coins];
+ const q=$("search").value.trim().toUpperCase();
+ if(q)list=list.filter(c=>
+  c.symbol.includes(q)||c.name.toUpperCase().includes(q));
 
-document.querySelectorAll(".tab").forEach(b=>{
- b.onclick=()=>{
-  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
-  b.classList.add("active");
+ switch(state.tab){
+  case "spot":list=list.filter(c=>c.venue==="SPOT");break;
+  case "alpha":list=list.filter(c=>c.venue==="ALPHA");break;
+  case "low":list=list.filter(isLow);break;
+  case "surge":list=list.filter(c=>c.volumeRatio>=2);break;
+  case "buyer":list=list.filter(c=>c.pressure&&c.pressure.buy>=60);break;
+  case "watch":list=list.filter(c=>state.watch.includes(c.id));break;
+ }
+ const sort=$("sort").value;
+ list.sort((a,b)=>{
+  if(sort==="change")return b.change-a.change;
+  if(sort==="buyer")return (b.pressure?.buy||0)-(a.pressure?.buy||0);
+  if(sort==="market")return (b.marketCap||0)-(a.marketCap||0);
+  return (b.volumeRatio||0)-(a.volumeRatio||0);
+ });
+ return list;
+}
 
-  ["overview","spot","alpha","bist","watch","live","analysis"].forEach(id=>{
-   $(id).classList.toggle("hidden",id!==b.dataset.tab);
-  });
+function coinCard(c){
+ const buy=c.pressure;
+ const isWatched=state.watch.includes(c.id);
+ const image=c.image?
+  '<img src="'+safeText(c.image)+'" loading="lazy" onerror="this.remove()">':
+  safeText(c.symbol.slice(0,2));
+ const changeClass=c.change>=0?"positive":"negative";
+ const ratio=c.volumeRatio?
+  c.volumeRatio.toFixed(2)+"x":"Veri yok";
+ const pressureHtml=buy?
+  '<div class="pressure"><div class="presslabel">'+
+  '<span class="positive">Alıcı '+buy.buy.toFixed(1)+'%</span>'+
+  '<span class="negative">Satıcı '+buy.sell.toFixed(1)+'%</span>'+
+  '</div><div class="bar"><div class="buybar" style="width:'+
+  buy.buy+'%"></div></div></div>':
+  '<div class="notice" style="margin-top:12px">Alıcı/satıcı verisi yok</div>';
+
+ const supplyHtml=c.supplyKnown?
+  compact(c.maxSupply)+" adet":
+  "Doğrulanamadı";
+
+ const lowTag=isLow(c)?
+  '<span class="tag positive">100M altı maksimum arz</span>':
+  '<span class="tag">Düşük arz doğrulanmadı</span>';
+
+ const newsUrl="https://www.google.com/search?q="+
+  encodeURIComponent(c.symbol+" crypto news");
+ const socialUrl="https://www.google.com/search?q="+
+  encodeURIComponent(c.symbol+" crypto X Reddit Telegram");
+ const projectUrl="https://www.google.com/search?q="+
+  encodeURIComponent(c.name+" crypto roadmap upcoming events");
+
+ return '<article class="coin">'+
+ '<div class="coinhead"><div class="logo">'+image+'</div>'+
+ '<div style="min-width:0"><div class="coinname">'+safeText(c.name)+'</div>'+
+ '<div class="symbol">'+safeText(c.symbol)+'</div></div>'+
+ '<span class="venue">'+c.venue+'</span></div>'+
+ '<div class="price">'+money(c.price)+'</div>'+
+ '<div class="'+changeClass+'">'+
+ (c.change>=0?"+":"")+c.change.toFixed(2)+'% <span class="muted">24 saat</span></div>'+
+ '<div class="stats">'+
+ '<div class="stat"><small>24 saat hacim</small><b>$'+compact(c.volume)+'</b></div>'+
+ '<div class="stat"><small>Kısa dönem hacim oranı</small><b>'+
+ ratio+'</b></div>'+
+ '<div class="stat"><small>Maksimum arz</small><b>'+supplyHtml+'</b></div>'+
+ '<div class="stat"><small>Piyasa değeri</small><b>'+
+ (c.marketCap?money(c.marketCap):"Veri yok")+'</b></div>'+
+ '</div>'+pressureHtml+
+ '<div class="tags">'+lowTag+
+ (c.volumeRatio>=2?'<span class="tag positive">Hacim sıçraması</span>':'')+
+ (c.pressure?.buy>=60?'<span class="tag positive">Alıcı baskısı</span>':'')+
+ '</div>'+
+ '<div class="actions">'+
+ '<button onclick="toggleWatch(\''+c.id+'\')">'+
+ (isWatched?"★ Takipte":"☆ Takibe al")+'</button>'+
+ '<a target="_blank" rel="noopener" href="'+newsUrl+'">Haberler</a>'+
+ '<a target="_blank" rel="noopener" href="'+socialUrl+'">Sosyal</a>'+
+ '<a target="_blank" rel="noopener" href="'+projectUrl+'">Roadmap</a>'+
+ (c.cgId?'<a target="_blank" rel="noopener" href="https://www.coingecko.com/en/coins/'+
+ encodeURIComponent(c.cgId)+'">Proje bilgisi</a>':'')+
+ '</div></article>';
+}
+
+function render(){
+ const list=getFiltered();
+ const titles={
+  all:"📊 Tüm piyasalar",spot:"🟡 Binance Spot",
+  alpha:"🟣 Binance Alpha",low:"💎 Maksimum arzı 100 milyonun altında",
+  surge:"🚀 Hacim artışı",buyer:"🟢 Alıcı baskısı",watch:"⭐ Takip listem"
  };
+ $("listTitle").textContent=titles[state.tab]||"Coinler";
+ $("coins").innerHTML=list.map(coinCard).join("");
+ if(!list.length&&state.coins.length){
+  $("coins").innerHTML='<div class="empty">Bu filtrede coin bulunamadı.</div>';
+ }
+}
+
+function toggleWatch(id){
+ if(state.watch.includes(id)){
+  state.watch=state.watch.filter(x=>x!==id);
+ }else{
+  state.watch.push(id);
+ }
+ localStorage.setItem("pr_watch",JSON.stringify(state.watch));
+ render();
+}
+function exportWatch(){
+ const list=state.coins.filter(c=>state.watch.includes(c.id));
+ const blob=new Blob([JSON.stringify(list,null,2)],{type:"application/json"});
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(blob);
+ a.download="piyasa-radari-takip-listesi.json";
+ a.click();
+ URL.revokeObjectURL(a.href);
+}
+async function enableNotifications(){
+ if(!("Notification" in window)){
+  alert("Bu tarayıcı bildirimleri desteklemiyor.");
+  return;
+ }
+ const result=await Notification.requestPermission();
+ alert(result==="granted"?"Bildirimler açıldı.":"Bildirim izni verilmedi.");
+}
+
+document.querySelectorAll(".tabs button").forEach(btn=>{
+ btn.addEventListener("click",()=>{
+  document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+  state.tab=btn.dataset.tab;
+  render();
+ });
 });
+$("search").addEventListener("input",render);
+$("sort").addEventListener("change",render);
 
-$("refresh").onclick=loadSpot;
-$("spotRefresh")?.addEventListener("click",loadSpot);
-$("alphaRefresh").onclick=loadAlpha;
-$("scanFilter").onchange=renderMarket;
-$("search").oninput=renderMarket;
-$("spotSearch").oninput=renderSpot;
-$("alphaSearch").oninput=renderAlpha;
-
-$("addBist").onclick=()=>{
- const s=$("bistSymbol").value.trim().toUpperCase();
- if(s&&!bist.includes(s)){
-  bist.push(s);
-  save();
-  $("bistSymbol").value="";
- }
-};
-
-$("liveStart").onclick=liveStart;
-$("liveStop").onclick=liveStop;
-
-$("notifyEnable").onclick=async()=>{
- if("Notification" in window){
-  const p=await Notification.requestPermission();
-  $("liveStatus").textContent=p==="granted"?"Bildirim açık":"Bildirim izni verilmedi";
- }
-};
-
-loadSpot();
-loadAlpha();
-renderWatch();
-renderBist();
-
+refreshAll();
 setInterval(()=>{
- if(!document.hidden)loadSpot();
-},60000);
+ if(!document.hidden)refreshAll();
+},120000);
 
 </script>
 </body>
