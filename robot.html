@@ -32,6 +32,7 @@
 <section class="panel"><h2>Sanal hesap ayarları</h2><div class="settings">
 <label>Sanal sermaye (USDT)<input id="capital" type="number" min="100" step="100" value="10000"></label>
 <label>İşlem başına tutar (USDT)<input id="tradeSize" type="number" min="10" step="10" value="200"></label>
+<label>Komisyon (%)<input id="feePercent" type="number" min="0" max="1" step="0.01" value="0.1"></label>
 <label>Kâr al (%)<input id="takeProfit" type="number" min="0.5" step="0.5" value="5"></label>
 <label>Zarar durdur (%)<input id="stopLoss" type="number" min="0.5" step="0.5" value="3"></label>
 <label>Min. hacim çarpanı<input id="minVolume" type="number" min="1" step="0.1" value="1.5"></label>
@@ -52,7 +53,7 @@
 <script>
 const $=id=>document.getElementById(id);
 const KEY='kripto_robot_paper_v2';
-const defaults={capital:10000,cash:10000,realized:0,positions:[],history:[],running:false,tradeSize:200,takeProfit:5,stopLoss:3,minVolume:1.3,minBuyer:53,maxPositions:5,minSignalScore:70,scanSeconds:10,autoTrading:true,signalNotifications:false,lastSignalNotified:{}};
+const defaults={capital:10000,cash:10000,realized:0,positions:[],history:[],running:false,tradeSize:200,feePercent:0.1,takeProfit:5,stopLoss:3,minVolume:1.3,minBuyer:53,maxPositions:5,minSignalScore:70,scanSeconds:10,autoTrading:true,signalNotifications:false,lastSignalNotified:{}};
 let state=loadState(),prices={},samples={},lastTickers={},socket=null,scanTimer=null,lastScan=0,wsRetry=0,lastSpotTick=0,restBusy=false,restTimer=null;
 function loadState(){try{return Object.assign({},defaults,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return {...defaults}}}
 function save(){localStorage.setItem(KEY,JSON.stringify(state))}
@@ -61,14 +62,14 @@ function fmt(v,d=4){return num(v).toLocaleString('tr-TR',{minimumFractionDigits:
 function money(v){return fmt(v,2)+' USDT'}
 function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function setStatus(s,ok){$('connection').textContent=s;$('connection').style.background=ok?'#e4f7ef':'#fff0d6';$('connection').style.color=ok?'#08734f':'#865600';$('wsdot').className='dot'+(ok?' on':'');$('wsstatus').textContent=ok?(s.includes('REST')?'Binance REST yedek veri':'Binance canlı akış bağlı'):'WebSocket bağlantısı bekleniyor'}
-function configToUI(){['capital','tradeSize','takeProfit','stopLoss','minVolume','minBuyer','maxPositions','minSignalScore','scanSeconds'].forEach(k=>$(k).value=state[k]);$('autoTrading').value=String(state.autoTrading!==false);$('signalNotifications').value=String(!!state.signalNotifications)}
+function configToUI(){['capital','tradeSize','feePercent','takeProfit','stopLoss','minVolume','minBuyer','maxPositions','minSignalScore','scanSeconds'].forEach(k=>$(k).value=state[k]);$('autoTrading').value=String(state.autoTrading!==false);$('signalNotifications').value=String(!!state.signalNotifications)}
 function updateUI(){
- const unrealized=state.positions.reduce((a,p)=>{const price=num(prices[p.symbol]?.c)||p.entry;return a+p.qty*price-p.amount},0);
- const equity=state.cash+state.positions.reduce((a,p)=>a+p.qty*(num(prices[p.symbol]?.c)||p.entry),0);
+ const unrealized=state.positions.reduce((a,p)=>{const price=num(prices[p.symbol]?.c)||p.entry,fee=num(p.feeRate??0)/100;return a+p.qty*price*(1-fee)-p.amount},0);
+ const equity=state.cash+state.positions.reduce((a,p)=>{const price=num(prices[p.symbol]?.c)||p.entry;return a+p.qty*price*(1-num(p.feeRate??0)/100)},0);
  const totalPnl=num(state.realized)+unrealized;
  $('balance').textContent=money(equity);$('totalPnl').textContent=(totalPnl>0?'+':'')+money(totalPnl);$('totalPnl').className='value '+(totalPnl>=0?'green':'red');$('pnl').textContent=(num(state.realized)>0?'+':'')+money(state.realized);$('pnl').className='value '+(state.realized>=0?'green':'red');$('positions').textContent=state.positions.length;$('lastscan').textContent=lastScan?new Date(lastScan).toLocaleTimeString('tr-TR'):'—';
- $('openRows').innerHTML=state.positions.length?state.positions.map(p=>{const price=num(prices[p.symbol]?.c)||p.entry, pnl=p.amount*(price/p.entry-1);return '<tr><td>'+safe(p.symbol)+'</td><td>'+fmt(p.entry,8)+'</td><td>'+fmt(price,8)+'</td><td>'+money(p.amount)+'</td><td class="'+(pnl>=0?'green':'red')+'">'+money(pnl)+'</td><td><button data-sell="'+safe(p.symbol)+'" class="stop">Sat</button></td></tr>'}).join(''):'<tr><td colspan="6" class="empty">Açık pozisyon yok.</td></tr>';
- $('historyRows').innerHTML=state.history.length?state.history.slice(0,60).map(t=>{const closed=t.pnl!==null&&t.pnl!==undefined&&Number.isFinite(Number(t.pnl));const pct=t.pnlPct!==null&&t.pnlPct!==undefined&&Number.isFinite(Number(t.pnlPct))?Number(t.pnlPct):null;return '<tr><td>'+safe(t.time)+'</td><td>'+safe(t.symbol)+'</td><td>'+safe(t.side)+'</td><td>'+money(t.amount)+'</td><td>'+fmt(t.price,8)+'</td><td class="'+(closed?(num(t.pnl)>=0?'green':'red'):'')+'">'+(closed?((num(t.pnl)>0?'+':'')+money(t.pnl)):'Açık pozisyon')+'</td><td class="'+(pct===null?'':(pct>=0?'green':'red'))+'">'+(pct===null?'—':((pct>0?'+':'')+fmt(pct,2)+'%'))+'</td></tr>'}).join(''):'<tr><td colspan="7" class="empty">Henüz işlem yok.</td></tr>';
+ $('openRows').innerHTML=state.positions.length?state.positions.map(p=>{const price=num(prices[p.symbol]?.c)||p.entry, fee=num(p.feeRate??0)/100, pnl=p.qty*price*(1-fee)-p.amount;return '<tr><td>'+safe(p.symbol)+'</td><td>'+fmt(p.entry,8)+'</td><td>'+fmt(price,8)+'</td><td>'+money(p.amount)+'</td><td class="'+(pnl>=0?'green':'red')+'">'+money(pnl)+'</td><td><button data-sell="'+safe(p.symbol)+'" class="stop">Sat</button></td></tr>'}).join(''):'<tr><td colspan="6" class="empty">Açık pozisyon yok.</td></tr>';
+ $('historyRows').innerHTML=state.history.length?state.history.slice(0,60).map(t=>{const closed=t.status==='CLOSED'||(t.pnl!==null&&t.pnl!==undefined&&Number.isFinite(Number(t.pnl)));const pct=t.pnlPct!==null&&t.pnlPct!==undefined&&Number.isFinite(Number(t.pnlPct))?Number(t.pnlPct):null;return '<tr><td>'+safe(t.time)+'</td><td>'+safe(t.symbol)+'</td><td>'+safe(t.side)+'</td><td>'+money(t.amount)+'</td><td>'+fmt(t.price,8)+'</td><td class="'+(closed?(num(t.pnl)>=0?'green':'red'):'')+'">'+(closed?((num(t.pnl)>0?'+':'')+money(t.pnl)):'Açık pozisyon')+'</td><td class="'+(pct===null?'':(pct>=0?'green':'red'))+'">'+(pct===null?'—':((pct>0?'+':'')+fmt(pct,2)+'%'))+'</td></tr>'}).join(''):'<tr><td colspan="7" class="empty">Henüz işlem yok.</td></tr>';
 }
 function logTrade(symbol,side,amount,price,pnl,extra={}){state.history.unshift({time:new Date().toLocaleString('tr-TR'),symbol,side,amount,price,pnl,...extra});state.history=state.history.slice(0,200)}
 function buy(symbol,amount,automatic=false){
@@ -77,12 +78,16 @@ function buy(symbol,amount,automatic=false){
  if(!price)throw Error('Coin fiyatı henüz canlı akıştan alınmadı.');
  if(state.positions.some(p=>p.symbol===symbol))throw Error('Bu coinde zaten açık pozisyon var.');
  if(amount<=0||amount>state.cash)throw Error('Tutar yetersiz veya sanal bakiyeyi aşıyor.');
- state.cash-=amount;state.positions.push({symbol,entry:price,amount,qty:amount/price,opened:Date.now(),auto:automatic});logTrade(symbol,automatic?'OTOMATİK AL':'MANUEL AL',amount,price,null);save();updateUI();
+ const feeRate=Math.max(0,Math.min(1,num(state.feePercent??0.1)))/100,entryFee=amount*feeRate,qty=(amount-entryFee)/price,tradeId=symbol+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
+ state.cash-=amount;state.positions.push({symbol,entry:price,amount,qty,entryFee,feeRate,tradeId,opened:Date.now(),auto:automatic});logTrade(symbol,automatic?'OTOMATİK AL':'MANUEL AL',amount,price,null,{tradeId,status:'OPEN',entryAmount:amount,entryFee});save();updateUI();
 }
 function sell(symbol){
- const i=state.positions.findIndex(p=>p.symbol===String(symbol).toUpperCase());if(i<0)throw Error('Açık pozisyon bulunamadı.');
+ symbol=String(symbol||'').toUpperCase().trim();const i=state.positions.findIndex(p=>p.symbol===symbol);if(i<0)throw Error('Açık pozisyon bulunamadı.');
  const p=state.positions[i],price=num(prices[p.symbol]?.c);if(!price)throw Error('Canlı fiyat henüz yok.');
- const value=p.qty*price,pnl=value-p.amount;state.cash+=value;state.realized+=pnl;state.positions.splice(i,1);logTrade(p.symbol,'SANAL SAT',value,price,pnl,{pnlPct:p.amount>0?pnl/p.amount*100:0,entryAmount:p.amount});save();updateUI();
+ const feeRate=num(p.feeRate??0)/100,grossValue=p.qty*price,exitFee=grossValue*feeRate,netValue=grossValue-exitFee,pnl=netValue-p.amount;
+ state.cash+=netValue;state.realized=num(state.realized)+pnl;state.positions.splice(i,1);
+ const buyRow=state.history.find(t=>t.tradeId&&t.tradeId===p.tradeId);if(buyRow){buyRow.status='CLOSED';buyRow.pnl=pnl;buyRow.pnlPct=p.amount>0?pnl/p.amount*100:0;buyRow.exitPrice=price;buyRow.exitTime=new Date().toLocaleString('tr-TR');buyRow.exitFee=exitFee;}
+ logTrade(p.symbol,'SANAL SAT',netValue,price,pnl,{tradeId:p.tradeId||null,status:'CLOSED',pnlPct:p.amount>0?pnl/p.amount*100:0,entryAmount:p.amount,entryFee:num(p.entryFee),exitFee});save();updateUI();
 }
 function processTickers(arr){
  const now=Date.now();lastSpotTick=now;
@@ -130,7 +135,7 @@ function scan(){
  lastScan=Date.now();const radar=getRadar();
  $('radarRows').innerHTML=radar.length?radar.slice(0,35).map(x=>'<tr><td>'+safe(x.symbol)+'</td><td>'+fmt(x.p.c,8)+'</td><td class="'+(x.c1>=0?'green':'red')+'">'+fmt(x.c1,2)+'%</td><td class="'+(x.c3>=0?'green':'red')+'">'+fmt(x.c3,2)+'%</td><td>'+fmt(x.vx,2)+'x</td><td>'+fmt(x.buyer,1)+'%</td><td>'+fmt(x.metric?.tradeX,2)+'x</td><td><b>'+fmt(x.score,0)+'/100</b></td><td class="'+(x.signal==='ERKEN HAREKET'?'green':'')+'">'+x.signal+'</td></tr>').join(''):'<tr><td colspan="9" class="empty">1 dakikalık Spot mum verisi toplanıyor; puanlar doğrulanan verilerle oluşacak.</td></tr>';
  if(state.running){
-  for(const p of [...state.positions]){const price=num(prices[p.symbol]?.c);if(!price)continue;const change=(price/p.entry-1)*100;if(change>=num(state.takeProfit)||change<=-num(state.stopLoss)){try{sell(p.symbol)}catch(e){}}}
+  for(const p of [...state.positions]){const price=num(prices[p.symbol]?.c);if(!price)continue;const change=(price/p.entry-1)*100;if(change>=num(state.takeProfit)||change<=-num(state.stopLoss)){try{sell(p.symbol)}catch(e){$('scanstatus').textContent='Satış bekliyor: '+p.symbol+' · '+e.message;}}}
   const already=new Set(state.positions.map(p=>p.symbol));
   const candidate=radar.find(x=>x.signal==='ERKEN HAREKET'&&!already.has(x.symbol)&&x.metric?.valid);
   if(state.autoTrading!==false&&candidate&&state.positions.length<num(state.maxPositions||5)&&state.cash>=num(state.tradeSize)){try{buy(candidate.symbol,Math.min(num(state.tradeSize),state.cash),true)}catch(e){}}
@@ -164,7 +169,8 @@ $('start').onclick=()=>{state.running=true;save();scan();$('start').textContent=
 $('stop').onclick=()=>{state.running=false;save();$('start').textContent='▶ Robotu çalıştır';};
 $('saveSettings').onclick=()=>{
  const oldCapital=state.capital;
- ['capital','tradeSize','takeProfit','stopLoss','minVolume','minBuyer','maxPositions','minSignalScore','scanSeconds'].forEach(k=>state[k]=num($(k).value));
+ ['capital','tradeSize','feePercent','takeProfit','stopLoss','minVolume','minBuyer','maxPositions','minSignalScore','scanSeconds'].forEach(k=>state[k]=num($(k).value));
+ state.feePercent=Math.max(0,Math.min(1,state.feePercent));
  state.maxPositions=Math.max(1,Math.min(20,state.maxPositions||5));state.minSignalScore=Math.max(1,Math.min(100,state.minSignalScore||65));
  state.scanSeconds=[10,15,30,60].includes(state.scanSeconds)?state.scanSeconds:10;
  state.autoTrading=$('autoTrading').value==='true';state.signalNotifications=$('signalNotifications').value==='true';
