@@ -147,30 +147,40 @@ function renderIntel(){
  const headlines=n.items||[];$('newsRows').innerHTML=headlines.length?headlines.slice(0,70).map(x=>'<div style="padding:10px;border-bottom:1px solid var(--line)"><b>'+safe(x.title)+'</b><div class="notice">'+safe(x.description||'')+'</div><small>'+safe(x.source||'')+' · '+safe(x.published||'')+' · '+safe((x.symbols||[]).join(', '))+'</small>'+(x.url?'<div><a href="'+safe(x.url)+'" target="_blank" rel="noopener">Haberi aç</a></div>':'')+'</div>').join(''):'<div class="empty">Haber akışı şu anda alınamadı.</div>';
  const fundamentals=(m.items||[]).filter(x=>x.max_supply&&x.max_supply>0&&x.max_supply<=100000000&&x.market_cap>0&&x.market_cap<100000000).sort((x,y)=>x.market_cap-y.market_cap);
  $('fundRows').innerHTML=m.available?fundamentals.slice(0,100).map(x=>'<tr><td>'+safe(x.symbol)+' · '+safe(x.name)+'</td><td>'+fmt(x.price,8)+'</td><td>'+fmt(x.market_cap,0)+' $</td><td>'+fmt(x.circulating_supply,0)+'</td><td>'+fmt(x.max_supply,0)+'</td></tr>').join('')||'<tr><td colspan="5" class="empty">Mevcut sayfada tüm arz/piyasa değeri filtrelerini sağlayan coin yok.</td></tr>':'<tr><td colspan="5" class="empty">'+safe(m.reason||'CoinGecko API anahtarı yapılandırılmadı.')+'</td></tr>';
- $('intelUpdated').textContent='Son veri: '+(intelligence.updated_at||'—')+' · Alpha: '+(a.count||0)+' · Futures: '+(f.count||0)+' · Sosyal gönderi: '+posts.length+' · Haber: '+(n.count||0)+' · Kaynak güncellemesi yaklaşık 5 dakika.';
+ $('intelUpdated').textContent='Sunucu verisi: '+(intelligence.updated_at||'—')+' · Alpha: '+(a.count||0)+' · Alpha mum taraması: '+alphaScanStats.checked+'/'+(alphaScanStats.total||a.count||0)+' (son tur '+alphaScanStats.ok+' başarılı, '+alphaScanStats.failed+' başarısız) · Futures: '+(f.count||0)+' · Sosyal: '+posts.length+' · Haber: '+(n.count||0)+'. Alpha taraması 15 saniyede bir sıradaki gruba geçer.';
 }
-let alphaMomentum={};let alphaScanBusy=false;
+let alphaMomentum={};let alphaScanBusy=false;let alphaCursor=0;let alphaScanStats={checked:0,ok:0,failed:0,total:0};
 async function scanAlphaMomentum(){
  if(alphaScanBusy)return;alphaScanBusy=true;
  try{
-  const tokens=(intelligence.alpha?.items||[]).filter(x=>x.chain_id&&x.contract_address).sort((a,b)=>num(b.quote_volume_24h)-num(a.quote_volume_24h)).slice(0,25);
-  const results=await Promise.all(tokens.map(async x=>{
-   try{
-    const q=new URLSearchParams({symbol:x.pair||('ALPHA_'+String(x.token_id||'').replace('ALPHA_','')+'USDT'),interval:'1m',limit:'6'});
-    const res=await fetch('https://www.binance.com/bapi/defi/v1/public/alpha-trade/klines?'+q.toString(),{cache:'no-store'});
-    if(!res.ok)throw Error('HTTP '+res.status);
-    const j=await res.json();
-    if(j.code&&j.code!=='000000')throw Error(j.message||j.msg||j.code);
-    const candles=Array.isArray(j.data)?j.data:(j.data?.klines||j.data?.list||[]);
-    if(candles.length<2)return null;
-    const closes=candles.map(c=>num(Array.isArray(c)?c[4]:(c.close||c.c))).filter(v=>v>0);
-    if(closes.length<2)return null;
-    const c1=(closes[closes.length-1]/closes[closes.length-2]-1)*100;
-    const c5=(closes[closes.length-1]/closes[0]-1)*100;
-    return [x.token_id,{price:closes[closes.length-1],c1,c5,signal:c1>=0.5&&c5>=1.0,updated:Date.now()}];
-   }catch(e){return null}
-  }));
-  for(const row of results)if(row)alphaMomentum[row[0]]=row[1];
+  const all=(intelligence.alpha?.items||[]).filter(x=>x.pair||x.token_id);
+  alphaScanStats.total=all.length;
+  if(!all.length)return;
+  const batch=Array.from({length:Math.min(25,all.length)},(_,i)=>all[(alphaCursor+i)%all.length]);
+  alphaCursor=(alphaCursor+batch.length)%all.length;
+  let ok=0,failed=0;
+  for(let i=0;i<batch.length;i+=5){
+   const group=batch.slice(i,i+5);
+   const results=await Promise.all(group.map(async x=>{
+    try{
+     const symbol=x.pair||('ALPHA_'+String(x.token_id||'').replace('ALPHA_','')+'USDT');
+     const q=new URLSearchParams({symbol,interval:'1m',limit:'6'});
+     const res=await fetch('https://www.binance.com/bapi/defi/v1/public/alpha-trade/klines?'+q.toString(),{cache:'no-store'});
+     if(!res.ok)throw Error('HTTP '+res.status);
+     const j=await res.json();
+     if(j.code&&j.code!=='000000')throw Error(j.message||j.msg||j.code);
+     const candles=Array.isArray(j.data)?j.data:(j.data?.klines||j.data?.list||[]);
+     if(candles.length<2)throw Error('Mum verisi yok');
+     const closes=candles.map(c=>num(Array.isArray(c)?c[4]:(c.close||c.c))).filter(v=>v>0);
+     if(closes.length<2)throw Error('Kapanış verisi eksik');
+     const c1=(closes[closes.length-1]/closes[closes.length-2]-1)*100;
+     const c5=(closes[closes.length-1]/closes[0]-1)*100;
+     return {id:x.token_id||symbol,data:{price:closes[closes.length-1],c1,c5,signal:c1>=0.5&&c5>=1.0,updated:Date.now()}};
+    }catch(e){return {error:true}}
+   }));
+   for(const item of results){if(item&&!item.error){alphaMomentum[item.id]=item.data;ok++}else failed++}
+  }
+  alphaScanStats.checked+=batch.length;alphaScanStats.ok=ok;alphaScanStats.failed=failed;
   renderIntel();
  }finally{alphaScanBusy=false}
 }
