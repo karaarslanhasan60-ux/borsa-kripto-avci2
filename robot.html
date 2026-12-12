@@ -156,16 +156,18 @@ async function scanAlphaMomentum(){
   const tokens=(intelligence.alpha?.items||[]).filter(x=>x.chain_id&&x.contract_address).sort((a,b)=>num(b.quote_volume_24h)-num(a.quote_volume_24h)).slice(0,25);
   const results=await Promise.all(tokens.map(async x=>{
    try{
-    const q=new URLSearchParams({chainId:x.chain_id,contractAddress:x.contract_address,interval:'1m',limit:'6'});
-    const res=await fetch('https://www.binance.com/bapi/defi/v1/public/wallet-direct/buw/wallet/dex/market/token/kline/ai?'+q.toString(),{cache:'no-store'});
+    const q=new URLSearchParams({symbol:x.pair||('ALPHA_'+String(x.token_id||'').replace('ALPHA_','')+'USDT'),interval:'1m',limit:'6'});
+    const res=await fetch('https://www.binance.com/bapi/defi/v1/public/alpha-trade/klines?'+q.toString(),{cache:'no-store'});
     if(!res.ok)throw Error('HTTP '+res.status);
-    const j=await res.json(), candles=j.data?.klineInfos||[];
+    const j=await res.json();
+    if(j.code&&j.code!=='000000')throw Error(j.message||j.msg||j.code);
+    const candles=Array.isArray(j.data)?j.data:(j.data?.klines||j.data?.list||[]);
     if(candles.length<2)return null;
-    const closes=candles.map(c=>num(c[4])).filter(v=>v>0);
+    const closes=candles.map(c=>num(Array.isArray(c)?c[4]:(c.close||c.c))).filter(v=>v>0);
     if(closes.length<2)return null;
     const c1=(closes[closes.length-1]/closes[closes.length-2]-1)*100;
     const c5=(closes[closes.length-1]/closes[0]-1)*100;
-    return [x.token_id,{price:closes[closes.length-1],c1,c5,signal:c1>=0.5&&c5>=1.0}];
+    return [x.token_id,{price:closes[closes.length-1],c1,c5,signal:c1>=0.5&&c5>=1.0,updated:Date.now()}];
    }catch(e){return null}
   }));
   for(const row of results)if(row)alphaMomentum[row[0]]=row[1];
