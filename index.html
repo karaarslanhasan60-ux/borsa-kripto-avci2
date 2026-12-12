@@ -220,9 +220,14 @@ async function loadSupply(){
   "&per_page=250&page="+p+"&sparkline=false")
  ));
  const groups=new Map();
+ const successful=responses.filter(r=>
+  r.status==="fulfilled"&&Array.isArray(r.value)
+ );
+ if(!successful.length){
+  throw new Error("CoinGecko arz verisi alınamadı; mevcut önbellek korunuyor.");
+ }
 
- responses.forEach(r=>{
-  if(r.status!=="fulfilled"||!Array.isArray(r.value))return;
+ successful.forEach(r=>{
   r.value.forEach(c=>{
    const s=String(c.symbol||"").toUpperCase();
    if(!s)return;
@@ -357,7 +362,10 @@ function recordTrade(id,trade){
   if(c){
    c.pressure={
     buy:buy/total*100,
-    sell:sell/total*100
+    sell:sell/total*100,
+    buyVolume:buy,
+    sellVolume:sell,
+    trades:arr.length
    };
   }
  }
@@ -505,7 +513,7 @@ async function loadAlpha(){
   throw new Error("Alpha token listesi okunamadı");
  }
 
- const selected=tokens.map(normalizeToken).filter(Boolean).slice(0,100);
+ const selected=tokens.map(normalizeToken).filter(Boolean);
  let index=0;
 
  async function worker(){
@@ -631,7 +639,16 @@ function card(c){
  '<div class="stat"><small>Maksimum arz</small><b>'+
  (c.maxSupply?Number(c.maxSupply).toLocaleString("en-US"):"Bilinmiyor")+'</b></div>'+
  '<div class="stat"><small>Arz sınıfı</small><b>'+supplyLabel+'</b></div>'+
- '</div>'+press+
+ '<div class="stat"><small>Piyasa değeri</small><b>'+
+ (c.marketCap?money(c.marketCap):"Bilinmiyor")+'</b></div>'+
+ '<div class="stat"><small>Dolaşımdaki arz</small><b>'+
+ (c.circulating?Number(c.circulating).toLocaleString("en-US"):"Bilinmiyor")+'</b></div>'+
+ '</div>'+
+ (pressure?
+ '<div class="stats">'+
+ '<div class="stat"><small>Alıcı hacmi · son 60 sn</small><b class="positive">'+money(pressure.buyVolume)+'</b></div>'+
+ '<div class="stat"><small>Satıcı hacmi · son 60 sn</small><b class="negative">'+money(pressure.sellVolume)+'</b></div>'+
+ '</div>':'')+press+
  '<div class="tags"><span class="tag">'+supplyLabel+'</span>'+
  (ratio>=2?'<span class="tag positive">Hacim sıçraması</span>':'')+
  '</div><div class="actions">'+
