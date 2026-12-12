@@ -2,7 +2,7 @@
 """Five-minute GitHub backup scan; browser dashboard handles 10-second/live WebSocket radar."""
 import json, os, urllib.request
 from datetime import datetime, timezone
-URL="https://api.binance.com/api/v3/ticker/24hr"
+URL="https://data-api.binance.vision/api/v3/ticker/24hr"
 def main():
     req=urllib.request.Request(URL,headers={"User-Agent":"GitHub-Paper-Radar/1.0"})
     with urllib.request.urlopen(req,timeout=25) as r: tickers=json.loads(r.read())
