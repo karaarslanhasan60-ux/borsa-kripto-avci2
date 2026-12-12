@@ -31,9 +31,9 @@
 <div class="row" id="intelTabs">
 <button data-tab="alpha" class="primary">Binance Alpha</button><button data-tab="futures">Futures</button><button data-tab="social">Sosyal medya</button><button data-tab="news">Haberler</button><button data-tab="fundamentals">Arz / piyasa değeri</button>
 </div>
-<p class="notice" id="intelUpdated">Spot/Alpha/Futures alıcı oranları, Binance 24 saatlik ticker verisindeki taker-buy oranıdır; 1 dakikalık gerçek alıcı baskısı değildir. Funding verisi bu akışta henüz yoktur. Harici sunucu verileri yaklaşık 5 dakikada bir güncellenir.</p>
+<p class="notice" id="intelUpdated">Spot/Alpha/Futures alıcı oranları Binance 24 saatlik ticker verisindeki taker-buy oranıdır; 1 dakikalık gerçek alıcı baskısı değildir. Futures funding ve açık pozisyon verileri Binance halka açık USD-M REST uç noktalarından en yüksek hacimli 10 sözleşme için yaklaşık 1 dakikada bir sorgulanır. OI değişimi son iki 5 dakikalık ölçümün farkıdır; erişim/CORS engelinde boş gösterilir.</p>
 <div id="intel-alpha" class="intelPane"><div class="tablewrap"><table><thead><tr><th>Alpha coin</th><th>Fiyat</th><th>1 dk</th><th>5 dk</th><th>24s</th><th>Hacim USDT</th><th>Alıcı baskısı</th><th>İşlem</th><th>Hacim x</th><th>Puan</th><th>Erken sinyal</th></tr></thead><tbody id="alphaRows"><tr><td colspan="9" class="empty">Alpha verisi bekleniyor.</td></tr></tbody></table></div></div>
-<div id="intel-futures" class="intelPane" hidden><div class="tablewrap"><table><thead><tr><th>Parite</th><th>24s</th><th>Hacim USDT</th><th>Funding</th><th>İşlem</th><th>Alıcı baskısı</th><th>Puan</th></tr></thead><tbody id="futuresRows"><tr><td colspan="7" class="empty">Futures verisi bekleniyor.</td></tr></tbody></table></div></div>
+<div id="intel-futures" class="intelPane" hidden><div class="tablewrap"><table><thead><tr><th>Parite</th><th>24s</th><th>Hacim USDT</th><th>Funding</th><th>İşlem</th><th>24s alıcı oranı</th><th>Funding</th><th>Açık pozisyon</th><th>OI 5dk</th><th>Puan</th></tr></thead><tbody id="futuresRows"><tr><td colspan="10" class="empty">Futures verisi bekleniyor.</td></tr></tbody></table></div></div>
 <div id="intel-social" class="intelPane" hidden><p class="notice">Yalnızca erişilebilen gerçek gönderiler gösterilir. X taraması için X API erişim anahtarı gerekir; Reddit herkese açık araması sınırlanabilir.</p><div id="socialRows"><div class="empty">Sosyal veriler bekleniyor.</div></div></div>
 <div id="intel-news" class="intelPane" hidden><div id="newsRows"><div class="empty">Haberler bekleniyor.</div></div></div>
 <div id="intel-fundamentals" class="intelPane" hidden><p class="notice">CoinGecko Demo API anahtarı eklenirse dolaşımdaki arz, maksimum arz ve piyasa değeri görüntülenir. Kaynağın sağlamadığı alanlar boş bırakılır.</p><div class="tablewrap"><table><thead><tr><th>Coin</th><th>Fiyat</th><th>Piyasa değeri</th><th>Dolaşan arz</th><th>Maks. arz</th></tr></thead><tbody id="fundRows"><tr><td colspan="5" class="empty">Temel veriler bekleniyor.</td></tr></tbody></table></div></div>
@@ -135,7 +135,7 @@ $('buy').onclick=()=>{try{buy($('symbol').value,num($('amount').value),false)}ca
 $('sell').onclick=()=>{try{sell($('symbol').value)}catch(e){alert(e.message)}};
 $('openRows').addEventListener('click',e=>{const b=e.target.closest('[data-sell]');if(b){try{sell(b.dataset.sell)}catch(err){alert(err.message)}}});
 $('reset').onclick=()=>{if(confirm('Sanal hesap, açık pozisyonlar ve geçmiş silinsin mi?')){state={...defaults};prices={};save();configToUI();updateUI();$('start').textContent='▶ Robotu çalıştır'}};
-let intelligence={},futuresLive={};
+let intelligence={},futuresLive={},futuresDerivatives={},futuresDerivBusy=false,futuresDerivUpdated=0;
 let futuresSocket=null;
 function connectFutures(){
  try{
@@ -145,14 +145,38 @@ function connectFutures(){
   futuresSocket.onerror=()=>{try{futuresSocket.close()}catch(e){}};
  }catch(e){setTimeout(connectFutures,15000)}
 }
+async function loadFuturesDerivatives(){
+ if(futuresDerivBusy||Date.now()-futuresDerivUpdated<55000)return;
+ futuresDerivBusy=true;
+ try{
+  const symbols=Object.values(futuresLive).sort((a,b)=>num(b.q)-num(a.q)).slice(0,10);
+  await Promise.all(symbols.map(async x=>{
+   const symbol=x.s;
+   try{
+    const base='https://fapi.binance.com';
+    const [premium,oi,hist]=await Promise.all([
+     fetch(base+'/fapi/v1/premiumIndex?symbol='+encodeURIComponent(symbol),{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('premium '+r.status);return r.json()}),
+     fetch(base+'/fapi/v1/openInterest?symbol='+encodeURIComponent(symbol),{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('OI '+r.status);return r.json()}),
+     fetch(base+'/futures/data/openInterestHist?symbol='+encodeURIComponent(symbol)+'&period=5m&limit=2',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('OI hist '+r.status);return r.json()})
+    ]);
+    const prev=Array.isArray(hist)&&hist.length>1?num(hist[hist.length-2].sumOpenInterestValue):0;
+    const curr=Array.isArray(hist)&&hist.length?num(hist[hist.length-1].sumOpenInterestValue):0;
+    futuresDerivatives[symbol]={funding:num(premium.lastFundingRate)*100,markPrice:num(premium.markPrice),openInterest:num(oi.openInterest),oiValue:curr,oiChange:prev>0?(curr/prev-1)*100:null,updated:Date.now()};
+   }catch(err){futuresDerivatives[symbol]={...(futuresDerivatives[symbol]||{}),error:String(err.message||err)}}
+  }));
+  futuresDerivUpdated=Date.now();
+ }finally{futuresDerivBusy=false;renderFuturesLive()}
+}
 function renderFuturesLive(){
  const rows=Object.values(futuresLive).sort((a,b)=>num(b.q)-num(a.q)).slice(0,80);
  if(rows.length){
   $('futuresRows').innerHTML=rows.map(x=>{
-   const total=num(x.q),buy=num(x.Q),ratio=total>0?buy/total*100:50,change=num(x.P);
-   const score=unifiedSignalScore({c1:change/24,c3:change/8,buyer:ratio,volumeX:1,tradeX:1});
-   return '<tr><td>'+safe(x.s)+'</td><td class="'+(change>=0?'green':'red')+'">'+fmt(change,2)+'%</td><td>'+fmt(total,0)+'</td><td>—</td><td>'+fmt(x.n,0)+'</td><td>'+fmt(ratio,1)+'%</td><td>'+score.score+'</td></tr>';
+   const total=num(x.q),buy=num(x.Q),ratio=total>0?buy/total*100:50,change=num(x.P),d=futuresDerivatives[x.s]||{};
+   const oiBoost=d.oiChange===null||d.oiChange===undefined?0:Math.max(-2,Math.min(2,d.oiChange));
+   const score=unifiedSignalScore({c1:change/24,c3:change/8,buyer:ratio,volumeX:1+Math.max(0,oiBoost)/2,tradeX:1});
+   return '<tr><td>'+safe(x.s)+'</td><td class="'+(change>=0?'green':'red')+'">'+fmt(change,2)+'%</td><td>'+fmt(total,0)+'</td><td>'+fmt(x.n,0)+'</td><td>'+fmt(ratio,1)+'%</td><td>'+ (d.funding===undefined?'—':fmt(d.funding,4)+'%')+'</td><td>'+fmt(d.openInterest,2)+'</td><td>'+ (d.oiChange===undefined||d.oiChange===null?'—':fmt(d.oiChange,2)+'%')+'</td><td>'+score.score+'</td></tr>';
   }).join('');
+  if(Date.now()-futuresDerivUpdated>55000)loadFuturesDerivatives();
  }
 }
 
