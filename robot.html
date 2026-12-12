@@ -21,7 +21,12 @@
 <label>Zarar durdur (%)<input id="stopLoss" type="number" min="0.5" step="0.5" value="3"></label>
 <label>Min. hacim çarpanı<input id="minVolume" type="number" min="1" step="0.1" value="1.5"></label>
 <label>Min. alıcı baskısı (%)<input id="minBuyer" type="number" min="50" max="100" step="1" value="52"></label>
-</div><div class="row" style="margin-top:10px"><button id="saveSettings">Ayarları kaydet</button></div></section>
+<label>Maksimum açık pozisyon<input id="maxPositions" type="number" min="1" max="20" step="1" value="5"></label>
+<label>Minimum sinyal puanı<input id="minSignalScore" type="number" min="1" max="100" step="1" value="65"></label>
+<label>Tarama aralığı<select id="scanSeconds"><option value="10">10 saniye</option><option value="15">15 saniye</option><option value="30">30 saniye</option><option value="60">60 saniye</option></select></label>
+<label>Otomatik sanal alım<select id="autoTrading"><option value="true">Açık</option><option value="false">Kapalı</option></select></label>
+<label>Sinyal bildirimi<select id="signalNotifications"><option value="false">Kapalı</option><option value="true">Açık</option></select></label>
+</div><div class="row" style="margin-top:10px"><button id="saveSettings">Ayarları kaydet</button><button id="requestNotifications">Bildirim izni ver</button><button id="exportBackup">Sanal hesap yedeğini indir</button><label style="display:inline-flex;align-items:center">Yedek yükle <input id="importBackup" type="file" accept="application/json,.json"></label></div><p class="notice">Ayarlar ve sanal işlem geçmişi bu tarayıcıda saklanır. Yedek dosyasını güvenli yerde tutun.</p></section>
 <section class="panel"><h2>Manuel sanal işlem</h2><div class="row"><input id="symbol" placeholder="Coin (ör. BTCUSDT)"><input id="amount" type="number" min="1" step="1" placeholder="Tutar (USDT)"><button id="buy" class="primary">Sanal al</button><button id="sell" class="stop">Sanal sat</button></div></section>
 <section class="panel"><h2>Açık pozisyonlar</h2><div class="tablewrap"><table><thead><tr><th>Coin</th><th>Giriş</th><th>Son fiyat</th><th>Tutar</th><th>K/Z</th><th>İşlem</th></tr></thead><tbody id="openRows"><tr><td colspan="6" class="empty">Henüz pozisyon yok.</td></tr></tbody></table></div></section>
 <section class="panel"><h2>10 saniyelik erken hareket radarı</h2><div class="tablewrap"><table><thead><tr><th>Coin</th><th>Fiyat</th><th>1 dk</th><th>3 dk</th><th>Hacim çarpanı*</th><th>Alıcı baskısı**</th><th>Sinyal</th></tr></thead><tbody id="radarRows"><tr><td colspan="7" class="empty">Binance verisi bekleniyor.</td></tr></tbody></table></div><p class="notice">* Hacim çarpanı, 24 saatlik kümülatif hacim değişiminden türetilen yaklaşık kısa dönem ölçümüdür; kesin emir akışı değildir. ** Alıcı baskısı Binance 24 saatlik alıcı hacminden hesaplanır; 1 dakikalık alıcı/satıcı oranı değildir. Arz ve piyasa değeri verisi bu sürümde doğrulanmadığından sinyal filtresine dahil değildir. Binance Alpha henüz bu motora bağlı değildir.</p></section>
@@ -44,7 +49,7 @@
 <script>
 const $=id=>document.getElementById(id);
 const KEY='kripto_robot_paper_v2';
-const defaults={capital:10000,cash:10000,realized:0,positions:[],history:[],running:false,tradeSize:200,takeProfit:5,stopLoss:3,minVolume:1.5,minBuyer:52};
+const defaults={capital:10000,cash:10000,realized:0,positions:[],history:[],running:false,tradeSize:200,takeProfit:5,stopLoss:3,minVolume:1.5,minBuyer:52,maxPositions:5,minSignalScore:65,scanSeconds:10,autoTrading:true,signalNotifications:false,lastSignalNotified:{}};
 let state=loadState(),prices={},samples={},lastTickers={},socket=null,scanTimer=null,lastScan=0,wsRetry=0;
 function loadState(){try{return Object.assign({},defaults,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return {...defaults}}}
 function save(){localStorage.setItem(KEY,JSON.stringify(state))}
@@ -53,7 +58,7 @@ function fmt(v,d=4){return num(v).toLocaleString('tr-TR',{minimumFractionDigits:
 function money(v){return fmt(v,2)+' USDT'}
 function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function setStatus(s,ok){$('connection').textContent=s;$('connection').style.background=ok?'#e4f7ef':'#fff0d6';$('connection').style.color=ok?'#08734f':'#865600';$('wsdot').className='dot'+(ok?' on':'');$('wsstatus').textContent=ok?'Binance canlı akış bağlı':'WebSocket bağlantısı bekleniyor'}
-function configToUI(){['capital','tradeSize','takeProfit','stopLoss','minVolume','minBuyer'].forEach(k=>$(k).value=state[k])}
+function configToUI(){['capital','tradeSize','takeProfit','stopLoss','minVolume','minBuyer','maxPositions','minSignalScore','scanSeconds'].forEach(k=>$(k).value=state[k]);$('autoTrading').value=String(state.autoTrading!==false);$('signalNotifications').value=String(!!state.signalNotifications)}
 function updateUI(){
  const equity=state.cash+state.positions.reduce((a,p)=>a+p.amount*(num(prices[p.symbol]?.c)||p.entry)/p.entry,0);
  $('balance').textContent=money(equity);$('pnl').textContent=money(state.realized);$('pnl').className='value '+(state.realized>=0?'green':'red');$('positions').textContent=state.positions.length;$('lastscan').textContent=lastScan?new Date(lastScan).toLocaleTimeString('tr-TR'):'—';
@@ -108,7 +113,7 @@ function getRadar(){
  const socialScore=num(intelligence.social?.summary?.[symbol]?.score);
  const unified=unifiedSignalScore({c1,c3,buyer,volumeX:vx,socialScore});
  const score=unified.score;
- const signal=(c1>=0.20&&c3>=0.35&&vx>=num(state.minVolume)&&buyer>=num(state.minBuyer)&&unified.signal)?'ERKEN HAREKET':(score>=25?'İZLE':'—');
+ const signal=(c1>=0.20&&c3>=0.35&&vx>=num(state.minVolume)&&buyer>=num(state.minBuyer)&&score>=num(state.minSignalScore)&&unified.signal)?'ERKEN HAREKET':(score>=25?'İZLE':'—');
  out.push({symbol,p,c1,c3,vx,buyer,score,signal});
  }
  return out.sort((a,b)=>b.score-a.score).slice(0,80)
@@ -120,7 +125,13 @@ function scan(){
   for(const p of [...state.positions]){const price=num(prices[p.symbol]?.c);if(!price)continue;const change=(price/p.entry-1)*100;if(change>=num(state.takeProfit)||change<=-num(state.stopLoss)){try{sell(p.symbol)}catch(e){}}}
   const already=new Set(state.positions.map(p=>p.symbol));
   const candidate=radar.find(x=>x.signal==='ERKEN HAREKET'&&!already.has(x.symbol));
-  if(candidate&&state.positions.length<5&&state.cash>=num(state.tradeSize)){try{buy(candidate.symbol,Math.min(num(state.tradeSize),state.cash),true)}catch(e){}}
+  if(state.autoTrading!==false&&candidate&&state.positions.length<num(state.maxPositions||5)&&state.cash>=num(state.tradeSize)){try{buy(candidate.symbol,Math.min(num(state.tradeSize),state.cash),true)}catch(e){}}
+  if(state.signalNotifications&&'Notification'in window&&Notification.permission==='granted'){
+   for(const item of radar.filter(x=>x.signal==='ERKEN HAREKET')){
+    const last=num(state.lastSignalNotified?.[item.symbol]||0);
+    if(Date.now()-last>900000){new Notification('Erken hareket: '+item.symbol,{body:'Sinyal puanı '+item.score+' · 1 dk '+fmt(item.c1,2)+'%'});state.lastSignalNotified={...(state.lastSignalNotified||{}),[item.symbol]:Date.now()};}
+   }
+  }
  }
  $('scanstatus').textContent='Tarama: 10 saniyede bir · '+radar.length+' parite değerlendirildi';updateUI();save();
 }
@@ -134,7 +145,18 @@ function connect(){
 }
 $('start').onclick=()=>{state.running=true;save();scan();$('start').textContent='✓ Robot çalışıyor';};
 $('stop').onclick=()=>{state.running=false;save();$('start').textContent='▶ Robotu çalıştır';};
-$('saveSettings').onclick=()=>{['capital','tradeSize','takeProfit','stopLoss','minVolume','minBuyer'].forEach(k=>state[k]=num($(k).value));if(state.positions.length===0){state.cash=state.capital}else if(state.capital<state.cash){alert('Açık pozisyon varken başlangıç sermayesi değiştirilemez.');return}save();updateUI();alert('Ayarlar kaydedildi.')};
+$('saveSettings').onclick=()=>{
+ const oldCapital=state.capital;
+ ['capital','tradeSize','takeProfit','stopLoss','minVolume','minBuyer','maxPositions','minSignalScore','scanSeconds'].forEach(k=>state[k]=num($(k).value));
+ state.maxPositions=Math.max(1,Math.min(20,state.maxPositions||5));state.minSignalScore=Math.max(1,Math.min(100,state.minSignalScore||65));
+ state.scanSeconds=[10,15,30,60].includes(state.scanSeconds)?state.scanSeconds:10;
+ state.autoTrading=$('autoTrading').value==='true';state.signalNotifications=$('signalNotifications').value==='true';
+ if(state.positions.length===0){state.cash=state.capital}else if(state.capital!==oldCapital){alert('Açık pozisyon varken sermaye değiştirilemez.');state.capital=oldCapital;$('capital').value=oldCapital;return}
+ save();if(scanTimer)clearInterval(scanTimer);scanTimer=setInterval(scan,state.scanSeconds*1000);$('scanstatus').textContent='Tarama: '+state.scanSeconds+' saniyede bir';updateUI();alert('Ayarlar kaydedildi.')
+};
+$('requestNotifications').onclick=async()=>{if(!('Notification'in window)){alert('Bu tarayıcı bildirimleri desteklemiyor.');return}const p=await Notification.requestPermission();alert(p==='granted'?'Bildirim izni verildi.':'Bildirim izni verilmedi.')};
+$('exportBackup').onclick=()=>{const blob=new Blob([JSON.stringify({version:1,exportedAt:new Date().toISOString(),state},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='kripto-robot-sanal-hesap-yedegi.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)};
+$('importBackup').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{const data=JSON.parse(await file.text()),incoming=data.state;if(!incoming||!Array.isArray(incoming.positions)||!Array.isArray(incoming.history)||!Number.isFinite(Number(incoming.cash)))throw Error('Yedek dosyası geçersiz.');if(!confirm('Mevcut sanal hesap bu yedekteki bilgilerle değiştirilsin mi? Önce mevcut hesabın yedeğini alın.'))return;state={...defaults,...incoming};save();configToUI();updateUI();alert('Sanal hesap yedeği geri yüklendi.')}catch(err){alert(err.message||'Yedek okunamadı.')}finally{e.target.value=''} };
 $('buy').onclick=()=>{try{buy($('symbol').value,num($('amount').value),false)}catch(e){alert(e.message)}};
 $('sell').onclick=()=>{try{sell($('symbol').value)}catch(e){alert(e.message)}};
 $('openRows').addEventListener('click',e=>{const b=e.target.closest('[data-sell]');if(b){try{sell(b.dataset.sell)}catch(err){alert(err.message)}}});
