@@ -1,0 +1,48 @@
+CREATE TABLE IF NOT EXISTS settings (
+ id INTEGER PRIMARY KEY CHECK(id=1),
+ capital REAL NOT NULL DEFAULT 10000,
+ cash REAL NOT NULL DEFAULT 10000,
+ order_size REAL NOT NULL DEFAULT 100,
+ take_profit REAL NOT NULL DEFAULT 5,
+ stop_loss REAL NOT NULL DEFAULT 2,
+ min_score INTEGER NOT NULL DEFAULT 65,
+ max_positions INTEGER NOT NULL DEFAULT 5,
+ min_volume_ratio REAL NOT NULL DEFAULT 1.8,
+ min_buyer_pct REAL NOT NULL DEFAULT 58,
+ robot_on INTEGER NOT NULL DEFAULT 0
+);
+INSERT OR IGNORE INTO settings(id,capital,cash) VALUES(1,10000,10000);
+CREATE TABLE IF NOT EXISTS positions (
+ symbol TEXT NOT NULL,
+ market TEXT NOT NULL,
+ qty REAL NOT NULL,
+ cost REAL NOT NULL,
+ entry_price REAL NOT NULL,
+ last_price REAL NOT NULL,
+ opened_at TEXT NOT NULL,
+ updated_at TEXT NOT NULL,
+ PRIMARY KEY(symbol,market)
+);
+CREATE TABLE IF NOT EXISTS trades (
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ time TEXT NOT NULL,
+ side TEXT NOT NULL,
+ symbol TEXT NOT NULL,
+ market TEXT NOT NULL,
+ price REAL NOT NULL,
+ amount REAL NOT NULL,
+ qty REAL NOT NULL,
+ fee REAL NOT NULL,
+ profit REAL NOT NULL DEFAULT 0,
+ source TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS signals (
+ symbol TEXT NOT NULL,
+ market TEXT NOT NULL,
+ score INTEGER NOT NULL,
+ payload TEXT NOT NULL,
+ updated_at TEXT NOT NULL,
+ PRIMARY KEY(symbol,market)
+);
+CREATE INDEX IF NOT EXISTS idx_signals_score ON signals(score DESC);
+CREATE INDEX IF NOT EXISTS idx_trades_time ON trades(time DESC);
