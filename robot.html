@@ -43,7 +43,7 @@
 </div><div class="row" style="margin-top:10px"><button id="saveSettings">Ayarları kaydet</button><button id="requestNotifications">Bildirim izni ver</button><button id="exportBackup">Sanal hesap yedeğini indir</button><label style="display:inline-flex;align-items:center">Yedek yükle <input id="importBackup" type="file" accept="application/json,.json"></label></div><p class="notice">Ayarlar ve sanal işlem geçmişi bu tarayıcıda saklanır. Yedek dosyasını güvenli yerde tutun.</p></section>
 <section class="panel"><h2>Manuel sanal işlem</h2><div class="row"><input id="symbol" placeholder="Coin (ör. BTCUSDT)"><input id="amount" type="number" min="1" step="1" placeholder="Tutar (USDT)"><button id="buy" class="primary">Sanal al</button><button id="sell" class="stop">Sanal sat</button></div></section>
 <section class="panel"><h2>Açık pozisyonlar</h2><div class="tablewrap"><table><thead><tr><th>Coin</th><th>Giriş</th><th>Son fiyat</th><th>Tutar</th><th>K/Z</th><th>İşlem</th></tr></thead><tbody id="openRows"><tr><td colspan="6" class="empty">Henüz pozisyon yok.</td></tr></tbody></table></div></section>
-<section class="panel"><h2>10 saniyelik erken hareket radarı</h2><div class="tablewrap"><table><thead><tr><th>Coin</th><th>Fiyat</th><th>1 dk</th><th>3 dk</th><th>Hacim çarpanı*</th><th>Alıcı baskısı**</th><th>Sinyal</th></tr></thead><tbody id="radarRows"><tr><td colspan="7" class="empty">Binance verisi bekleniyor.</td></tr></tbody></table></div><p class="notice">* Hacim çarpanı, 24 saatlik kümülatif hacim değişiminden türetilen yaklaşık kısa dönem ölçümüdür; kesin emir akışı değildir. ** Alıcı baskısı Binance 24 saatlik alıcı hacminden hesaplanır; 1 dakikalık alıcı/satıcı oranı değildir. Arz ve piyasa değeri verisi bu sürümde doğrulanmadığından sinyal filtresine dahil değildir. Binance Alpha henüz bu motora bağlı değildir.</p></section>
+<section class="panel"><h2>10 saniyelik erken hareket radarı</h2><div class="tablewrap"><table><thead><tr><th>Coin</th><th>Fiyat</th><th>1 dk</th><th>3 dk</th><th>Hacim x</th><th>Alıcı %</th><th>İşlem x</th><th>Puan</th><th>Sinyal</th></tr></thead><tbody id="radarRows"><tr><td colspan="7" class="empty">Binance verisi bekleniyor.</td></tr></tbody></table></div><p class="notice">Spot radarındaki 1 dk/3 dk değişim, alıcı oranı, hacim ve işlem çarpanı Binance 1 dakikalık mumlarından hesaplanır. Puan 0–100 arası birleşik göstergedir; ayarlardaki eşik (varsayılan 70) aşılınca ve sanal bakiye/pozisyon sınırları uygunsa robot otomatik sanal alım yapar. Eksik mum verisi sinyal olarak kullanılmaz.</p></section>
 <section class="panel"><h2>İşlem geçmişi</h2><div class="tablewrap"><table><thead><tr><th>Zaman</th><th>Coin</th><th>İşlem</th><th>Tutar</th><th>Fiyat</th><th>Sonuç</th></tr></thead><tbody id="historyRows"><tr><td colspan="6" class="empty">Henüz işlem yok.</td></tr></tbody></table></div></section>
 
 <section class="panel"><h2>Veri ve kayıt bilgisi</h2><p class="notice">Canlı fiyatlar Binance halka açık WebSocket akışından alınır; API anahtarı gerekmez. Sanal bakiye, pozisyonlar ve geçmiş bu telefonun tarayıcı hafızasında (localStorage) saklanır. Site verileri silinirse kayıtlar kaybolabilir; başka cihazla otomatik eşitlenmez. GitHub Actions beş dakikada bir piyasa yedek görüntüsü üretir; bu, telefonun sanal işlem kayıtlarını GitHub'a yüklemez.</p></section>
@@ -113,7 +113,7 @@ function getRadar(){
  const out=[];for(const [symbol,p] of Object.entries(prices)){
   const m=spotMetrics[symbol],s=samples[symbol]||[];
   if(m){const c1=m.c1,c3=m.c3,vx=m.volumeX,buyer=m.buyer,score=m.score;
-   const signal=(m.valid&&score>=num(state.minSignalScore||70)&&c1>=0.10&&buyer>=num(state.minBuyer||53)&&vx>=num(state.minVolume||1.3))?'ERKEN HAREKET':(score>=25?'İZLE':'—');
+   const signal=(m.valid&&score>=num(state.minSignalScore||70))?'ERKEN HAREKET':(score>=25?'İZLE':'—');
    out.push({symbol,p,c1,c3,vx,buyer,score,signal,metric:m});continue;
   }
   if(s.length<4)continue;
@@ -125,7 +125,7 @@ function getRadar(){
 }
 function scan(){
  lastScan=Date.now();const radar=getRadar();
- $('radarRows').innerHTML=radar.length?radar.slice(0,35).map(x=>'<tr><td>'+safe(x.symbol)+'</td><td>'+fmt(x.p.c,8)+'</td><td class="'+(x.c1>=0?'green':'red')+'">'+fmt(x.c1,2)+'%</td><td class="'+(x.c3>=0?'green':'red')+'">'+fmt(x.c3,2)+'%</td><td>'+fmt(x.vx,2)+'x</td><td>'+fmt(x.buyer,1)+'%</td><td class="'+(x.signal==='ERKEN HAREKET'?'green':'')+'">'+x.signal+'</td></tr>').join(''):'<tr><td colspan="7" class="empty">Kısa dönem veri birikiyor; birkaç dakika bekleyin.</td></tr>';
+ $('radarRows').innerHTML=radar.length?radar.slice(0,35).map(x=>'<tr><td>'+safe(x.symbol)+'</td><td>'+fmt(x.p.c,8)+'</td><td class="'+(x.c1>=0?'green':'red')+'">'+fmt(x.c1,2)+'%</td><td class="'+(x.c3>=0?'green':'red')+'">'+fmt(x.c3,2)+'%</td><td>'+fmt(x.vx,2)+'x</td><td>'+fmt(x.buyer,1)+'%</td><td>'+fmt(x.metric?.tradeX,2)+'x</td><td><b>'+fmt(x.score,0)+'/100</b></td><td class="'+(x.signal==='ERKEN HAREKET'?'green':'')+'">'+x.signal+'</td></tr>').join(''):'<tr><td colspan="9" class="empty">1 dakikalık Spot mum verisi toplanıyor; puanlar doğrulanan verilerle oluşacak.</td></tr>';
  if(state.running){
   for(const p of [...state.positions]){const price=num(prices[p.symbol]?.c);if(!price)continue;const change=(price/p.entry-1)*100;if(change>=num(state.takeProfit)||change<=-num(state.stopLoss)){try{sell(p.symbol)}catch(e){}}}
   const already=new Set(state.positions.map(p=>p.symbol));
@@ -265,7 +265,7 @@ async function scanSpotMetrics(){
 }
 function renderSpotRows(){
  const rows=Object.entries(spotMetrics).filter(([sym,m])=>m.valid&&prices[sym]).sort((a,b)=>b[1].score-a[1].score).slice(0,80);
- $('spotRows').innerHTML=rows.length?rows.map(([sym,m])=>{const signal=m.score>=num(state.minSignalScore||70)&&m.c1>=0.10&&m.buyer>=num(state.minBuyer||53)&&m.volumeX>=num(state.minVolume||1.3);return '<tr><td>'+safe(sym)+'</td><td>'+fmt(prices[sym].c,8)+'</td><td>'+fmt(m.c1,2)+'%</td><td>'+fmt(m.c3,2)+'%</td><td>'+fmt(m.volumeX,2)+'x</td><td>'+fmt(m.buyer,1)+'%</td><td>'+fmt(m.tradeX,2)+'x</td><td><b>'+m.score+'/100</b></td><td class="'+(signal?'green':'')+'">'+(signal?'ALIM ADAYI':'İZLE')+'</td></tr>'}).join(''):'<tr><td colspan="9" class="empty">Spot mum verileri toplanıyor; birkaç dakika içinde puanlar oluşur.</td></tr>';
+ $('spotRows').innerHTML=rows.length?rows.map(([sym,m])=>{const signal=m.score>=num(state.minSignalScore||70);return '<tr><td>'+safe(sym)+'</td><td>'+fmt(prices[sym].c,8)+'</td><td>'+fmt(m.c1,2)+'%</td><td>'+fmt(m.c3,2)+'%</td><td>'+fmt(m.volumeX,2)+'x</td><td>'+fmt(m.buyer,1)+'%</td><td>'+fmt(m.tradeX,2)+'x</td><td><b>'+m.score+'/100</b></td><td class="'+(signal?'green':'')+'">'+(signal?'ALIM ADAYI':'İZLE')+'</td></tr>'}).join(''):'<tr><td colspan="9" class="empty">Spot mum verileri toplanıyor; birkaç dakika içinde puanlar oluşur.</td></tr>';
 }
 let alphaMomentum={},alphaScanBusy=false;let alphaCursor=0;let alphaScanStats={checked:0,ok:0,failed:0,total:0};
 async function scanAlphaMomentum(){
