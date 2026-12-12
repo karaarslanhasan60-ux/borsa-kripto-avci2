@@ -32,7 +32,7 @@
 <button data-tab="alpha" class="primary">Binance Alpha</button><button data-tab="futures">Futures</button><button data-tab="social">Sosyal medya</button><button data-tab="news">Haberler</button><button data-tab="fundamentals">Arz / piyasa değeri</button>
 </div>
 <p class="notice" id="intelUpdated">Harici veri kaynakları bekleniyor. Sunucu taraması yaklaşık 5 dakikada bir güncellenir.</p>
-<div id="intel-alpha" class="intelPane"><div class="tablewrap"><table><thead><tr><th>Alpha coin</th><th>Fiyat</th><th>24s</th><th>Hacim USDT</th></tr></thead><tbody id="alphaRows"><tr><td colspan="4" class="empty">Alpha verisi bekleniyor.</td></tr></tbody></table></div></div>
+<div id="intel-alpha" class="intelPane"><div class="tablewrap"><table><thead><tr><th>Alpha coin</th><th>Fiyat</th><th>1 dk</th><th>5 dk</th><th>24s</th><th>Hacim USDT</th><th>Erken sinyal</th></tr></thead><tbody id="alphaRows"><tr><td colspan="7" class="empty">Alpha verisi bekleniyor.</td></tr></tbody></table></div></div>
 <div id="intel-futures" class="intelPane" hidden><div class="tablewrap"><table><thead><tr><th>Parite</th><th>24s</th><th>Hacim USDT</th><th>Funding</th><th>İşlem</th></tr></thead><tbody id="futuresRows"><tr><td colspan="5" class="empty">Futures verisi bekleniyor.</td></tr></tbody></table></div></div>
 <div id="intel-social" class="intelPane" hidden><p class="notice">Yalnızca erişilebilen gerçek gönderiler gösterilir. X taraması için X API erişim anahtarı gerekir; Reddit herkese açık araması sınırlanabilir.</p><div id="socialRows"><div class="empty">Sosyal veriler bekleniyor.</div></div></div>
 <div id="intel-news" class="intelPane" hidden><div id="newsRows"><div class="empty">Haberler bekleniyor.</div></div></div>
@@ -141,7 +141,7 @@ function renderFuturesLive(){
 
 function renderIntel(){
  const a=intelligence.alpha||{}, f=intelligence.futures||{}, s=intelligence.social||{}, n=intelligence.news||{}, m=intelligence.fundamentals||{};
- $('alphaRows').innerHTML=(a.items||[]).length?a.items.slice(0,80).map(x=>'<tr><td>'+safe(x.symbol||x.name||x.pair)+'</td><td>'+fmt(x.price,10)+'</td><td class="'+(num(x.change_24h)>=0?'green':'red')+'">'+fmt(x.change_24h,2)+'%</td><td>'+fmt(x.quote_volume_24h,0)+'</td></tr>').join(''):'<tr><td colspan="4" class="empty">'+safe(a.error||'Alpha verisi henüz alınamadı.')+'</td></tr>';
+ $('alphaRows').innerHTML=(a.items||[]).length?a.items.slice(0,80).map(x=>{const m=alphaMomentum[x.token_id]||{};return '<tr><td>'+safe(x.symbol||x.name||x.pair)+'</td><td>'+fmt(m.price||x.price,10)+'</td><td class="'+(num(m.c1)>=0?'green':'red')+'">'+(m.c1===undefined?'—':fmt(m.c1,2)+'%')+'</td><td class="'+(num(m.c5)>=0?'green':'red')+'">'+(m.c5===undefined?'—':fmt(m.c5,2)+'%')+'</td><td class="'+(num(x.change_24h)>=0?'green':'red')+'">'+fmt(x.change_24h,2)+'%</td><td>'+fmt(x.quote_volume_24h,0)+'</td><td class="'+(m.signal?'green':'')+'">'+(m.signal?'ERKEN HAREKET':'İZLE')+'</td></tr>'}).join(''):'<tr><td colspan="7" class="empty">'+safe(a.error||'Alpha verisi henüz alınamadı.')+'</td></tr>';
  $('futuresRows').innerHTML=(f.items||[]).length?f.items.slice(0,80).map(x=>'<tr><td>'+safe(x.symbol)+'</td><td class="'+(num(x.change_24h)>=0?'green':'red')+'">'+fmt(x.change_24h,2)+'%</td><td>'+fmt(x.quote_volume_24h,0)+'</td><td>'+fmt(num(x.funding_rate)*100,4)+'%</td><td>'+fmt(x.trades_24h,0)+'</td></tr>').join(''):'<tr><td colspan="5" class="empty">'+safe(f.error||'Futures verisi alınamadı.')+'</td></tr>';
  const posts=s.items||[];$('socialRows').innerHTML=posts.length?posts.slice(0,60).map(x=>'<div style="padding:10px;border-bottom:1px solid var(--line)"><b>'+safe(x.network)+' · '+safe(x.symbol)+'</b><div>'+safe(x.title||'')+'</div><small>'+safe(x.created_at||x.created_utc||'')+' · '+safe(x.source||'')+'</small>'+(x.url?'<div><a href="'+safe(x.url)+'" target="_blank" rel="noopener">Gönderiyi aç</a></div>':'')+'</div>').join(''):'<div class="empty">Şu anda erişilebilir sosyal gönderi yok. '+safe((s.errors||[]).join(' '))+'</div>';
  const headlines=n.items||[];$('newsRows').innerHTML=headlines.length?headlines.slice(0,70).map(x=>'<div style="padding:10px;border-bottom:1px solid var(--line)"><b>'+safe(x.title)+'</b><div class="notice">'+safe(x.description||'')+'</div><small>'+safe(x.source||'')+' · '+safe(x.published||'')+' · '+safe((x.symbols||[]).join(', '))+'</small>'+(x.url?'<div><a href="'+safe(x.url)+'" target="_blank" rel="noopener">Haberi aç</a></div>':'')+'</div>').join(''):'<div class="empty">Haber akışı şu anda alınamadı.</div>';
@@ -149,10 +149,33 @@ function renderIntel(){
  $('fundRows').innerHTML=m.available?fundamentals.slice(0,100).map(x=>'<tr><td>'+safe(x.symbol)+' · '+safe(x.name)+'</td><td>'+fmt(x.price,8)+'</td><td>'+fmt(x.market_cap,0)+' $</td><td>'+fmt(x.circulating_supply,0)+'</td><td>'+fmt(x.max_supply,0)+'</td></tr>').join('')||'<tr><td colspan="5" class="empty">Mevcut sayfada tüm arz/piyasa değeri filtrelerini sağlayan coin yok.</td></tr>':'<tr><td colspan="5" class="empty">'+safe(m.reason||'CoinGecko API anahtarı yapılandırılmadı.')+'</td></tr>';
  $('intelUpdated').textContent='Son veri: '+(intelligence.updated_at||'—')+' · Alpha: '+(a.count||0)+' · Futures: '+(f.count||0)+' · Sosyal gönderi: '+posts.length+' · Haber: '+(n.count||0)+' · Kaynak güncellemesi yaklaşık 5 dakika.';
 }
+let alphaMomentum={};let alphaScanBusy=false;
+async function scanAlphaMomentum(){
+ if(alphaScanBusy)return;alphaScanBusy=true;
+ try{
+  const tokens=(intelligence.alpha?.items||[]).filter(x=>x.chain_id&&x.contract_address).sort((a,b)=>num(b.quote_volume_24h)-num(a.quote_volume_24h)).slice(0,25);
+  const results=await Promise.all(tokens.map(async x=>{
+   try{
+    const q=new URLSearchParams({chainId:x.chain_id,contractAddress:x.contract_address,interval:'1m',limit:'6'});
+    const res=await fetch('https://www.binance.com/bapi/defi/v1/public/wallet-direct/buw/wallet/dex/market/token/kline/ai?'+q.toString(),{cache:'no-store'});
+    if(!res.ok)throw Error('HTTP '+res.status);
+    const j=await res.json(), candles=j.data?.klineInfos||[];
+    if(candles.length<2)return null;
+    const closes=candles.map(c=>num(c[4])).filter(v=>v>0);
+    if(closes.length<2)return null;
+    const c1=(closes[closes.length-1]/closes[closes.length-2]-1)*100;
+    const c5=(closes[closes.length-1]/closes[0]-1)*100;
+    return [x.token_id,{price:closes[closes.length-1],c1,c5,signal:c1>=0.5&&c5>=1.0}];
+   }catch(e){return null}
+  }));
+  for(const row of results)if(row)alphaMomentum[row[0]]=row[1];
+  renderIntel();
+ }finally{alphaScanBusy=false}
+}
 async function loadIntel(){
- try{const r=await fetch('./data/intelligence.json?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);intelligence=await r.json();renderIntel()}catch(e){$('intelUpdated').textContent='İstihbarat verisi henüz yayınlanmadı: '+e.message}
+ try{const r=await fetch('./data/intelligence.json?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);intelligence=await r.json();renderIntel();scanAlphaMomentum()}catch(e){$('intelUpdated').textContent='İstihbarat verisi henüz yayınlanmadı: '+e.message}
 }
 $('intelTabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;document.querySelectorAll('.intelPane').forEach(p=>p.hidden=true);$('intel-'+b.dataset.tab).hidden=false;document.querySelectorAll('#intelTabs button').forEach(x=>x.classList.toggle('primary',x===b))});
-loadIntel();setInterval(loadIntel,60000);connectFutures();
+loadIntel();setInterval(loadIntel,60000);setInterval(scanAlphaMomentum,15000);connectFutures();
 configToUI();updateUI();connect();scanTimer=setInterval(scan,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)scan()});
 </script></body></html>
