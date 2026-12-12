@@ -16,10 +16,11 @@
 <section class="panel">
 <h2>Çoklu piyasa ve istihbarat merkezi</h2>
 <div class="row" id="intelTabs">
-<button data-tab="alpha" class="primary">Binance Alpha</button><button data-tab="futures">Futures</button><button data-tab="social">Sosyal medya</button><button data-tab="news">Haberler</button><button data-tab="fundamentals">Arz / piyasa değeri</button><button data-tab="unlocks">Kilit açılımları</button>
+<button data-tab="spot" class="primary">Binance Spot</button><button data-tab="alpha">Binance Alpha</button><button data-tab="futures">Futures</button><button data-tab="social">Sosyal medya</button><button data-tab="news">Haberler</button><button data-tab="fundamentals">Arz / piyasa değeri</button><button data-tab="unlocks">Kilit açılımları</button>
 </div>
 <p class="notice" id="intelUpdated">Spot/Alpha/Futures 1 dakikalık alıcı oranı ve işlem sayısı Binance 1m mumundaki taker-buy hacmi ve işlem verisinden hesaplanır. Spot/Alpha kaynaklarında metrikler ayrı kaynak notlarıyla gösterilir. Futures funding ve açık pozisyon verileri Binance halka açık USD-M REST uç noktalarından en yüksek hacimli 10 sözleşme için yaklaşık 1 dakikada bir sorgulanır. OI değişimi son iki 5 dakikalık ölçümün farkıdır; erişim/CORS engelinde boş gösterilir.</p>
-<div id="intel-alpha" class="intelPane"><div class="tablewrap"><table><thead><tr><th>Alpha coin</th><th>Fiyat</th><th>1 dk</th><th>5 dk</th><th>24s</th><th>Hacim USDT</th><th>Alıcı baskısı</th><th>İşlem</th><th>Hacim x</th><th>Puan</th><th>Erken sinyal</th></tr></thead><tbody id="alphaRows"><tr><td colspan="9" class="empty">Alpha verisi bekleniyor.</td></tr></tbody></table></div></div>
+<div id="intel-spot" class="intelPane"><p class="notice">Binance Spot USDT pariteleri · 1 dakikalık mumlardan alıcı oranı, hacim çarpanı, işlem artışı ve 0–100 sinyal puanı. Robot yalnızca puan eşiğini ve risk koşullarını geçen adayları sanal olarak alır.</p><div class="tablewrap"><table><thead><tr><th>Spot coin</th><th>Fiyat</th><th>1 dk</th><th>3 dk</th><th>Hacim x</th><th>Alıcı %</th><th>İşlem x</th><th>Puan</th><th>Sinyal</th></tr></thead><tbody id="spotRows"><tr><td colspan="9" class="empty">Spot verisi bekleniyor.</td></tr></tbody></table></div></div>
+<div id="intel-alpha" class="intelPane" hidden><div class="tablewrap"><table><thead><tr><th>Alpha coin</th><th>Fiyat</th><th>1 dk</th><th>5 dk</th><th>24s</th><th>Hacim USDT</th><th>Alıcı baskısı</th><th>İşlem</th><th>Hacim x</th><th>Puan</th><th>Erken sinyal</th></tr></thead><tbody id="alphaRows"><tr><td colspan="9" class="empty">Alpha verisi bekleniyor.</td></tr></tbody></table></div></div>
 <div id="intel-futures" class="intelPane" hidden><div class="tablewrap"><table><thead><tr><th>Parite</th><th>24s</th><th>Hacim USDT</th><th>24s işlem</th><th>1dk alıcı oranı</th><th>Funding</th><th>Açık pozisyon</th><th>OI 5dk</th><th>Puan</th></tr></thead><tbody id="futuresRows"><tr><td colspan="10" class="empty">Futures verisi bekleniyor.</td></tr></tbody></table></div></div>
 <div id="intel-social" class="intelPane" hidden><p class="notice">Yalnızca erişilebilen gerçek gönderiler gösterilir. X taraması için X API erişim anahtarı gerekir; Reddit herkese açık araması sınırlanabilir.</p><div id="socialRows"><div class="empty">Sosyal veriler bekleniyor.</div></div></div>
 <div id="intel-news" class="intelPane" hidden><div id="newsRows"><div class="empty">Haberler bekleniyor.</div></div></div>
@@ -50,7 +51,7 @@
 <script>
 const $=id=>document.getElementById(id);
 const KEY='kripto_robot_paper_v2';
-const defaults={capital:10000,cash:10000,realized:0,positions:[],history:[],running:false,tradeSize:200,takeProfit:5,stopLoss:3,minVolume:1.5,minBuyer:52,maxPositions:5,minSignalScore:65,scanSeconds:10,autoTrading:true,signalNotifications:false,lastSignalNotified:{}};
+const defaults={capital:10000,cash:10000,realized:0,positions:[],history:[],running:false,tradeSize:200,takeProfit:5,stopLoss:3,minVolume:1.3,minBuyer:53,maxPositions:5,minSignalScore:70,scanSeconds:10,autoTrading:true,signalNotifications:false,lastSignalNotified:{}};
 let state=loadState(),prices={},samples={},lastTickers={},socket=null,scanTimer=null,lastScan=0,wsRetry=0,lastSpotTick=0,restBusy=false,restTimer=null;
 function loadState(){try{return Object.assign({},defaults,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return {...defaults}}}
 function save(){localStorage.setItem(KEY,JSON.stringify(state))}
@@ -109,13 +110,16 @@ function unifiedSignalScore({c1=0,c3=0,buyer=50,volumeX=0,tradeX=0,socialScore=0
  return {score:Math.round(score),signal};
 }
 function getRadar(){
- const out=[];for(const [symbol,p] of Object.entries(prices)){const s=samples[symbol]||[];if(s.length<4)continue;
- const c1=pctChange(s,60000,p.c),c3=pctChange(s,180000,p.c),vx=volumeX(s),buyer=p.buyer;
- const socialScore=num(intelligence.social?.summary?.[symbol]?.score);
- const unified=unifiedSignalScore({c1,c3,buyer,volumeX:vx,socialScore,minScore:num(state.minSignalScore)||65});
- const score=unified.score;
- const signal=(c1>=0.20&&c3>=0.35&&vx>=num(state.minVolume)&&buyer>=num(state.minBuyer)&&score>=num(state.minSignalScore)&&unified.signal)?'ERKEN HAREKET':(score>=25?'İZLE':'—');
- out.push({symbol,p,c1,c3,vx,buyer,score,signal});
+ const out=[];for(const [symbol,p] of Object.entries(prices)){
+  const m=spotMetrics[symbol],s=samples[symbol]||[];
+  if(m){const c1=m.c1,c3=m.c3,vx=m.volumeX,buyer=m.buyer,score=m.score;
+   const signal=(m.valid&&score>=num(state.minSignalScore||70)&&c1>=0.10&&buyer>=num(state.minBuyer||53)&&vx>=num(state.minVolume||1.3))?'ERKEN HAREKET':(score>=25?'İZLE':'—');
+   out.push({symbol,p,c1,c3,vx,buyer,score,signal,metric:m});continue;
+  }
+  if(s.length<4)continue;
+  const c1=pctChange(s,60000,p.c),c3=pctChange(s,180000,p.c),vx=volumeX(s),buyer=p.buyer;
+  const unified=unifiedSignalScore({c1,c3,buyer,volumeX:vx,tradeX:1,minScore:num(state.minSignalScore)||70});
+  out.push({symbol,p,c1,c3,vx,buyer,score:unified.score,signal:'VERİ BEKLENİYOR'});
  }
  return out.sort((a,b)=>b.score-a.score).slice(0,80)
 }
@@ -125,7 +129,7 @@ function scan(){
  if(state.running){
   for(const p of [...state.positions]){const price=num(prices[p.symbol]?.c);if(!price)continue;const change=(price/p.entry-1)*100;if(change>=num(state.takeProfit)||change<=-num(state.stopLoss)){try{sell(p.symbol)}catch(e){}}}
   const already=new Set(state.positions.map(p=>p.symbol));
-  const candidate=radar.find(x=>x.signal==='ERKEN HAREKET'&&!already.has(x.symbol));
+  const candidate=radar.find(x=>x.signal==='ERKEN HAREKET'&&!already.has(x.symbol)&&x.metric?.valid);
   if(state.autoTrading!==false&&candidate&&state.positions.length<num(state.maxPositions||5)&&state.cash>=num(state.tradeSize)){try{buy(candidate.symbol,Math.min(num(state.tradeSize),state.cash),true)}catch(e){}}
   if(state.signalNotifications&&'Notification'in window&&Notification.permission==='granted'){
    for(const item of radar.filter(x=>x.signal==='ERKEN HAREKET')){
@@ -233,7 +237,37 @@ function renderIntel(){
  $('unlockRows').innerHTML=unlockItems.length?unlockItems.slice(0,150).map(x=>'<tr><td>'+safe(x.date)+'</td><td>'+safe(x.symbol)+'</td><td>'+fmt(x.amount,0)+'</td><td>'+fmt(x.usd,0)+' $</td><td>'+fmt(x.pct_circ,2)+'%</td></tr>').join(''):'<tr><td colspan="5" class="empty">'+safe(unlocks.reason||'Kilit açılım verisi şu anda mevcut değil.')+'</td></tr>';
  $('intelUpdated').textContent='Sunucu verisi: '+(intelligence.updated_at||'—')+' · Alpha: '+(a.count||0)+' · Alpha mum taraması: '+alphaScanStats.checked+'/'+(alphaScanStats.total||a.count||0)+' (son tur '+alphaScanStats.ok+' başarılı, '+alphaScanStats.failed+' başarısız) · Futures: '+(f.count||0)+' · Sosyal: '+posts.length+' · Haber: '+(n.count||0)+'. Alpha taraması 15 saniyede bir sıradaki gruba geçer.';
 }
-let alphaMomentum={};let alphaScanBusy=false;let alphaCursor=0;let alphaScanStats={checked:0,ok:0,failed:0,total:0};
+let spotMetrics={},spotMetricBusy=false,spotMetricUpdated=0;
+async function scanSpotMetrics(){
+ if(spotMetricBusy||Date.now()-spotMetricUpdated<18000)return;
+ const symbols=Object.values(lastTickers).filter(x=>x.s&&x.s.endsWith('USDT')).sort((a,b)=>num(b.q)-num(a.q)).slice(0,35);
+ if(!symbols.length)return;spotMetricBusy=true;
+ try{
+  for(let i=0;i<symbols.length;i+=5){
+   const batch=symbols.slice(i,i+5);
+   await Promise.all(batch.map(async t=>{try{
+    let data=null;
+    for(const base of ['https://data-api.binance.vision','https://api.binance.com']){try{const r=await fetch(base+'/api/v3/klines?symbol='+encodeURIComponent(t.s)+'&interval=1m&limit=7',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);data=await r.json();if(Array.isArray(data)&&data.length>=6)break}catch(e){}}
+    if(!Array.isArray(data)||data.length<6)return;
+    const closed=data.slice(0,-1);if(closed.length<5)return;
+    const last=closed[closed.length-1],prev=closed[closed.length-2],first=closed[closed.length-4];
+    const q=num(last[7]),buyQ=num(last[10]),trades=num(last[8]);
+    const prevVol=closed.slice(0,-1).map(x=>num(x[7])).filter(x=>x>0),prevTrades=closed.slice(0,-1).map(x=>num(x[8])).filter(x=>x>0);
+    const avgV=prevVol.length?prevVol.reduce((a,b)=>a+b,0)/prevVol.length:0,avgT=prevTrades.length?prevTrades.reduce((a,b)=>a+b,0)/prevTrades.length:0;
+    const vx=avgV>0?q/avgV:0,tx=avgT>0?trades/avgT:0;
+    const c1=num(prev[4])>0?(num(last[4])/num(prev[4])-1)*100:0,c3=num(first[4])>0?(num(last[4])/num(first[4])-1)*100:0,buyer=q>0?buyQ/q*100:50;
+    const score=unifiedSignalScore({c1,c3,buyer,volumeX:vx,tradeX:tx,socialScore:num(intelligence.social?.summary?.[t.s]?.score),minScore:num(state.minSignalScore)||70}).score;
+    spotMetrics[t.s]={c1,c3,buyer,volumeX:vx,tradeX:tx,score,valid:true,updated:Date.now()};
+   }catch(e){}}));
+  }
+  spotMetricUpdated=Date.now();renderSpotRows();
+ }finally{spotMetricBusy=false}
+}
+function renderSpotRows(){
+ const rows=Object.entries(spotMetrics).filter(([sym,m])=>m.valid&&prices[sym]).sort((a,b)=>b[1].score-a[1].score).slice(0,80);
+ $('spotRows').innerHTML=rows.length?rows.map(([sym,m])=>{const signal=m.score>=num(state.minSignalScore||70)&&m.c1>=0.10&&m.buyer>=num(state.minBuyer||53)&&m.volumeX>=num(state.minVolume||1.3);return '<tr><td>'+safe(sym)+'</td><td>'+fmt(prices[sym].c,8)+'</td><td>'+fmt(m.c1,2)+'%</td><td>'+fmt(m.c3,2)+'%</td><td>'+fmt(m.volumeX,2)+'x</td><td>'+fmt(m.buyer,1)+'%</td><td>'+fmt(m.tradeX,2)+'x</td><td><b>'+m.score+'/100</b></td><td class="'+(signal?'green':'')+'">'+(signal?'ALIM ADAYI':'İZLE')+'</td></tr>'}).join(''):'<tr><td colspan="9" class="empty">Spot mum verileri toplanıyor; birkaç dakika içinde puanlar oluşur.</td></tr>';
+}
+let alphaMomentum={},alphaScanBusy=false;let alphaCursor=0;let alphaScanStats={checked:0,ok:0,failed:0,total:0};
 async function scanAlphaMomentum(){
  if(alphaScanBusy)return;alphaScanBusy=true;
  try{
@@ -283,7 +317,7 @@ async function scanAlphaMomentum(){
 async function loadIntel(){
  try{const r=await fetch('./data/intelligence.json?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);intelligence=await r.json();renderIntel();scanAlphaMomentum()}catch(e){$('intelUpdated').textContent='İstihbarat verisi henüz yayınlanmadı: '+e.message}
 }
-$('intelTabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;document.querySelectorAll('.intelPane').forEach(p=>p.hidden=true);$('intel-'+b.dataset.tab).hidden=false;document.querySelectorAll('#intelTabs button').forEach(x=>x.classList.toggle('primary',x===b))});
-loadIntel();setInterval(loadIntel,60000);setInterval(scanAlphaMomentum,15000);setInterval(pollSpotRest,12000);connectFutures();
+$('intelTabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;document.querySelectorAll('.intelPane').forEach(p=>p.hidden=true);$('intel-'+b.dataset.tab).hidden=false;document.querySelectorAll('#intelTabs button').forEach(x=>x.classList.toggle('primary',x===b));if(b.dataset.tab==='spot'){scanSpotMetrics();renderSpotRows()}});
+loadIntel();setInterval(loadIntel,60000);setInterval(scanAlphaMomentum,15000);setInterval(scanSpotMetrics,20000);setInterval(pollSpotRest,12000);connectFutures();
 configToUI();updateUI();connect();scanTimer=setInterval(scan,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)scan()});
 </script></body></html>
