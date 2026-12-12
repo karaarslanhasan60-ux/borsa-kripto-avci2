@@ -17,8 +17,8 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/api/health") return json({ok:true,service:"Piyasa Radari Paper Engine",time:now()});
     if (!env.DB) return json({error:"D1 veritabani baglanmamis."},503);
-    if (env.CONTROL_TOKEN && request.headers.get("X-Control-Token") !== env.CONTROL_TOKEN)
-      return json({error:"Kontrol anahtari gecersiz."},401);
+    if (!env.CONTROL_TOKEN || request.headers.get("X-Control-Token") !== env.CONTROL_TOKEN)
+      return json({error:"Kontrol anahtari eksik veya gecersiz."},401);
     try {
       if (url.pathname === "/api/state" && request.method === "GET") return json(await readState(env));
       if (url.pathname === "/api/robot" && request.method === "POST") {
@@ -31,7 +31,10 @@ export default {
         const b=await request.json();
         const s={capital:num(b.capital),order_size:num(b.order_size),take_profit:num(b.take_profit),stop_loss:num(b.stop_loss),min_score:num(b.min_score),max_positions:num(b.max_positions),min_volume_ratio:num(b.min_volume_ratio),min_buyer_pct:num(b.min_buyer_pct)};
         if (s.capital<10||s.order_size<5||s.order_size>s.capital||s.take_profit<=0||s.stop_loss<=0||s.min_score<1||s.min_score>100||s.max_positions<1||s.max_positions>20||s.min_volume_ratio<1||s.min_buyer_pct<50||s.min_buyer_pct>99) return json({error:"Ayar degerleri sinirlarin disinda."},400);
-        await env.DB.prepare("UPDATE settings SET capital=?,order_size=?,take_profit=?,stop_loss=?,min_score=?,max_positions=?,min_volume_ratio=?,min_buyer_pct=? WHERE id=1").bind(s.capital,s.order_size,s.take_profit,s.stop_loss,s.min_score,s.max_positions,s.min_volume_ratio,s.min_buyer_pct).run();
+        const old=await env.DB.prepare("SELECT capital,cash FROM settings WHERE id=1").first();
+        const cash=num(old?.cash)+s.capital-num(old?.capital);
+        if(cash<0)return json({error:"Yeni sermaye acik pozisyon maliyetlerinin altina inemez."},400);
+        await env.DB.prepare("UPDATE settings SET capital=?,cash=?,order_size=?,take_profit=?,stop_loss=?,min_score=?,max_positions=?,min_volume_ratio=?,min_buyer_pct=? WHERE id=1").bind(s.capital,cash,s.order_size,s.take_profit,s.stop_loss,s.min_score,s.max_positions,s.min_volume_ratio,s.min_buyer_pct).run();
         return json({ok:true,settings:s});
       }
       if (url.pathname === "/api/buy" && request.method === "POST") {
