@@ -99,24 +99,50 @@ def market_metadata():
 
 def social_data(symbols):
     items, errors = [], []
-    # Reddit's public JSON search is best-effort and can be rate-limited.
+    # Bluesky public search is keyless, though it may apply rate limits.
+    bluesky_items = []
     for symbol in symbols[:18]:
-        q = urllib.parse.urlencode({"q": '"' + symbol.replace("USDT", "") + '" crypto', "sort": "new", "limit": 8, "t": "day"})
-        url = "https://www.reddit.com/search.json?" + q
+        term = symbol.replace("USDT", "").strip()
+        if not term: continue
+        query = urllib.parse.urlencode({"q": term + " crypto", "limit": 12, "sort": "latest"})
         try:
-            data = get_json(url, headers={"User-Agent": "android:kripto-radar:v1.0 (public market research)"})
-            children = data.get("data", {}).get("children", [])
-            for child in children:
+            data = get_json("https://api.bsky.app/xrpc/app.bsky.feed.searchPosts?" + query)
+            for post in data.get("posts", []):
+                record = post.get("record", {})
+                author = post.get("author", {})
+                uri = post.get("uri", "")
+                rkey = uri.rsplit("/", 1)[-1] if uri else ""
+                handle = author.get("handle", "")
+                bluesky_items.append({
+                    "network": "Bluesky", "symbol": symbol,
+                    "title": record.get("text", "")[:500],
+                    "created_at": record.get("createdAt") or post.get("indexedAt"),
+                    "author": handle,
+                    "likes": post.get("likeCount", 0),
+                    "reposts": post.get("repostCount", 0),
+                    "replies": post.get("replyCount", 0),
+                    "url": ("https://bsky.app/profile/" + handle + "/post/" + rkey) if handle and rkey else "",
+                    "source": "Bluesky public search"
+                })
+            time.sleep(0.18)
+        except Exception as e:
+            errors.append("Bluesky: " + str(e)[:120]); break
+    # Reddit public JSON is secondary; some hosted runners block it.
+    for symbol in symbols[:12]:
+        q = urllib.parse.urlencode({"q": '"' + symbol.replace("USDT", "") + '" crypto', "sort": "new", "limit": 6, "t": "day"})
+        try:
+            data = get_json("https://www.reddit.com/search.json?" + q,
+                            headers={"User-Agent": "KriptoRadar/1.0 public market research"})
+            for child in data.get("data", {}).get("children", []):
                 p = child.get("data", {})
                 items.append({"network": "Reddit", "symbol": symbol, "title": p.get("title", ""),
                               "text": re.sub(r"<[^>]+>", " ", p.get("selftext", ""))[:500],
                               "url": "https://www.reddit.com" + p.get("permalink", ""),
                               "created_utc": p.get("created_utc"), "score": p.get("score", 0),
                               "comments": p.get("num_comments", 0), "source": "Reddit public search"})
-            time.sleep(0.25)
+            time.sleep(0.15)
         except Exception as e:
             errors.append("Reddit: " + str(e)[:120]); break
-    # Official X API v2 is used only when the owner supplies a bearer token as a GitHub secret.
     bearer = os.environ.get("X_BEARER_TOKEN", "").strip()
     x_items = []
     if bearer:
@@ -133,10 +159,13 @@ def social_data(symbols):
                 time.sleep(0.2)
             except Exception as e:
                 errors.append("X API: " + str(e)[:120]); break
-    return {"available": bool(items or x_items), "reddit_count": len(items), "x_count": len(x_items),
-            "items": (x_items + items)[:300], "errors": errors,
+    combined = bluesky_items + x_items + items
+    combined.sort(key=lambda p: str(p.get("created_at") or p.get("created_utc") or ""), reverse=True)
+    return {"available": bool(combined), "bluesky_count": len(bluesky_items),
+            "reddit_count": len(items), "x_count": len(x_items),
+            "items": combined[:300], "errors": errors,
             "x_configured": bool(bearer),
-            "note": "Reddit public search is best-effort. X posts require an authorized X API bearer token."}
+            "note": "Bluesky public search is keyless; Reddit is best-effort; X requires an authorized API bearer token."}
 
 def news_data(symbols):
     feeds = [
@@ -189,6 +218,13 @@ def main():
         if row.get("symbol"): candidates.append(row["symbol"] + "USDT")
     for row in result.get("futures", {}).get("items", [])[:30]:
         if row.get("symbol"): candidates.append(row["symbol"])
+    try:
+        with open("data/robot-state.json", encoding="utf-8") as fp:
+            spot_snapshot = json.load(fp)
+        for row in spot_snapshot.get("top_volume", [])[:25]:
+            if row.get("symbol"): candidates.append(row["symbol"])
+    except Exception:
+        pass
     candidates = list(dict.fromkeys(candidates))
     try:
         result["social"] = social_data(candidates)
