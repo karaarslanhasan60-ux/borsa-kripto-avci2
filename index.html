@@ -116,6 +116,7 @@ button:disabled{opacity:.5}
  <button data-tab="surge">Hacim artışı</button>
  <button data-tab="buyer">Alıcı baskısı</button>
  <button data-tab="watch">Takip listem</button>
+ <button data-tab="portfolio">💼 Portföy</button><button data-tab="trades">📒 İşlemler</button><button data-tab="robot">🤖 Robot</button><button data-tab="settings">⚙️ Ayarlar</button>
 </nav>
 
 <section class="panel">
@@ -126,8 +127,11 @@ button:disabled{opacity:.5}
  </div>
 </section>
 
-<div id="message" class="message">Piyasa verileri alınıyor...</div>
-<section id="coins" class="grid"></section>
+<div id="marketView"><div id="message" class="message">Piyasa verileri alınıyor...</div><section id="coins" class="grid"></section></div>
+<section id="app-portfolio" class="panel hidden"><h3>💼 Sanal Portföy</h3><p class="notice">Gerçek emir gönderilmez. Veriler bu cihazda saklanır.</p><div class="metrics"><div class="metric"><small>Toplam varlık</small><strong id="paperEquity">—</strong></div><div class="metric"><small>Kullanılabilir bakiye</small><strong id="paperCash">—</strong></div><div class="metric"><small>Pozisyon değeri</small><strong id="paperInvested">—</strong></div><div class="metric"><small>Gerçekleşmemiş K/Z</small><strong id="paperPnl">—</strong></div></div><div class="toolbar"><input id="manualSymbol" placeholder="Coin sembolü (örn. NMR)"><input id="manualAmount" type="number" min="1" placeholder="Alım tutarı USDT"><button class="primary" id="manualBuy">Sanal alım yap</button></div><h3>Açık pozisyonlar</h3><div id="paperPositions" class="notice"></div></section>
+<section id="app-trades" class="panel hidden"><h3>📒 Sanal İşlem Geçmişi</h3><div class="toolbar"><button id="exportTrades">İşlem geçmişini indir</button><button id="resetPaper">Sanal hesabı sıfırla</button></div><div id="paperHistory" class="notice"></div></section>
+<section id="app-robot" class="panel hidden"><h3>🤖 Otomatik Sanal İşlem Robotu</h3><p class="notice">Yalnızca sanal işlem yapar. Tarayıcı açık ve bağlantı aktifken çalışır; telefon arka planda bağlantıyı durdurabilir.</p><div class="toolbar"><button class="primary" id="robotStart">▶ Robotu başlat</button><button id="robotStop">■ Robotu durdur</button><span class="tag" id="robotState">Robot kapalı</span></div><div class="metrics"><div class="metric"><small>Robot işlemleri</small><strong id="robotTrades">0</strong></div><div class="metric"><small>Açık pozisyon</small><strong id="robotOpen">0</strong></div><div class="metric"><small>Robot gerçekleşen K/Z</small><strong id="robotPnl">—</strong></div><div class="metric"><small>Son sinyal</small><strong id="robotSignal">—</strong></div></div><p class="notice">Girişte alıcı baskısı, hacim artışı ve pozitif momentum aranır. Çıkışta kâr hedefi veya zarar durdur uygulanır.</p><div id="robotLog" class="notice"></div></section>
+<section id="app-settings" class="panel hidden"><h3>⚙️ Robot ve Sanal Hesap Ayarları</h3><div class="grid"><label class="notice">Başlangıç sermayesi<input id="cfgCapital" type="number" min="10"></label><label class="notice">Tek işlem tutarı<input id="cfgOrder" type="number" min="5"></label><label class="notice">Kâr hedefi %<input id="cfgTake" type="number" min=".1" step=".1"></label><label class="notice">Zarar durdur %<input id="cfgStop" type="number" min=".1" step=".1"></label><label class="notice">Alıcı baskısı %<input id="cfgBuyer" type="number" min="50" max="99"></label><label class="notice">Hacim artışı x<input id="cfgVolume" type="number" min="1" step=".1"></label><label class="notice">Maksimum açık pozisyon<input id="cfgMaxOpen" type="number" min="1" max="20"></label></div><button class="primary" id="saveSettings">Ayarları kaydet</button><p id="settingsMessage" class="notice"></p></section>
 
 <section class="panel">
  <h3>🔔 Alarm sistemi</h3>
@@ -367,6 +371,7 @@ function recordTrade(id,trade){
     sellVolume:sell,
     trades:arr.length
    };
+   manageRobot(c);
   }
  }
 }
@@ -401,9 +406,8 @@ function connectSpot(){
 
     c.price=num(t.c);
     c.volume=num(t.q);
-    if(c.openPrice>0){
-     c.change=(c.price/c.openPrice-1)*100;
-    }
+    if(c.openPrice>0){c.change=(c.price/c.openPrice-1)*100;}
+    manageRobot(c);
    });
 
    updateTime();
@@ -654,6 +658,7 @@ function card(c){
  '</div><div class="actions">'+
  '<button onclick="toggleWatch(\''+c.id+'\')">'+
  (watched?"★ Takipte":"☆ Takip")+'</button>'+
+ '<button onclick="buyVirtual(\''+c.id+'\')">Sanal Al</button>'+
  '<a href="'+news+'" target="_blank" rel="noopener">Haberler</a>'+
  '<a href="'+social+'" target="_blank" rel="noopener">Sosyal</a>'+
  '<a href="'+roadmap+'" target="_blank" rel="noopener">Roadmap</a>'+
@@ -772,16 +777,58 @@ async function refreshAll(){
  }
 }
 
+// SANAL PORTFÖY VE ROBOT
+const paperDefaults={capital:10000,order:100,take:5,stop:2,buyer:60,volume:1.5,maxOpen:5};
+let paperConfig={...paperDefaults,...JSON.parse(localStorage.getItem("pr_paper_config")||"{}")};
+let paper=JSON.parse(localStorage.getItem("pr_paper_account")||"null")||{cash:paperConfig.capital,positions:{},history:[],robotOn:false};
+let robotLastSignal="—";
+function savePaper(){localStorage.setItem("pr_paper_account",JSON.stringify(paper));}
+function savePaperConfig(){localStorage.setItem("pr_paper_config",JSON.stringify(paperConfig));}
+function findCoin(symbol){const s=String(symbol||"").toUpperCase().replace(/USDT$/,"");return [...state.coins.values()].find(c=>c.symbol===s&&c.venue==="SPOT")||null;}
+function paperBuy(c,amount,source="MANUEL"){
+ amount=Number(amount);if(!c||!(c.price>0)){alert("Güncel coin fiyatı bulunamadı.");return false;}
+ if(!Number.isFinite(amount)||amount<=0||amount>paper.cash){alert("Tutar geçersiz veya bakiye yetersiz.");return false;}
+ const fee=amount*.001,qty=(amount-fee)/c.price,p=paper.positions[c.id]||{id:c.id,symbol:c.symbol,qty:0,cost:0,entry:0,venue:c.venue};
+ p.qty+=qty;p.cost+=amount;p.entry=p.cost/p.qty;paper.positions[c.id]=p;paper.cash-=amount;
+ paper.history.unshift({time:new Date().toISOString(),side:"AL",symbol:c.symbol,price:c.price,amount,qty,fee,source});paper.history=paper.history.slice(0,500);savePaper();renderPaper();return true;
+}
+function paperSell(id,source="MANUEL"){
+ const p=paper.positions[id],c=state.coins.get(id);if(!p||!c||!(c.price>0))return false;
+ const gross=p.qty*c.price,fee=gross*.001,net=gross-fee,profit=net-p.cost;paper.cash+=net;
+ paper.history.unshift({time:new Date().toISOString(),side:"SAT",symbol:p.symbol,price:c.price,amount:net,qty:p.qty,fee,profit,source});
+ delete paper.positions[id];paper.history=paper.history.slice(0,500);savePaper();renderPaper();return true;
+}
+function buyVirtual(id){const c=state.coins.get(id);if(!c)return;const a=prompt("Sanal alım tutarı USDT",String(paperConfig.order));if(a!==null)paperBuy(c,a);}
+function manageRobot(c){
+ if(!paper.robotOn||!c||c.venue!=="SPOT"||!(c.price>0))return;
+ const p=paper.positions[c.id];
+ if(p){const pnl=(c.price/p.entry-1)*100;if(pnl>=paperConfig.take){robotLastSignal=c.symbol+" kâr hedefi";paperSell(c.id,"ROBOT · KÂR HEDEFİ");$("robotLog").textContent=robotLastSignal+" gerçekleşti.";}else if(pnl<=-paperConfig.stop){robotLastSignal=c.symbol+" zarar durdur";paperSell(c.id,"ROBOT · ZARAR DURDUR");$("robotLog").textContent=robotLastSignal+" gerçekleşti.";}return;}
+ const open=Object.keys(paper.positions).length,ratio=volumeRatio(c.id),buy=c.pressure?.buy;
+ if(open>=paperConfig.maxOpen||paper.cash<paperConfig.order)return;
+ if(buy>=paperConfig.buyer&&ratio>=paperConfig.volume&&c.change>.5){robotLastSignal=c.symbol+" giriş koşulları sağlandı";if(paperBuy(c,Math.min(paperConfig.order,paper.cash),"ROBOT · SİNYAL"))$("robotLog").textContent=robotLastSignal+" · sanal alım yapıldı.";}
+}
+function renderPaper(){
+ if(!$("paperCash"))return;const ps=Object.values(paper.positions);let invested=0,pnl=0;
+ ps.forEach(p=>{const c=state.coins.get(p.id),v=(c?.price||p.entry)*p.qty;invested+=v;pnl+=v-p.cost;});
+ $("paperCash").textContent=money(paper.cash);$("paperInvested").textContent=money(invested);$("paperPnl").textContent=money(pnl);$("paperPnl").className=pnl>=0?"positive":"negative";$("paperEquity").textContent=money(paper.cash+invested);
+ $("paperPositions").innerHTML=ps.length?ps.map(p=>{const c=state.coins.get(p.id),v=(c?.price||p.entry)*p.qty,z=v-p.cost;return '<div class="coin" style="padding:12px;margin:8px 0"><b>'+safe(p.symbol)+'</b><p class="notice">Miktar '+p.qty.toFixed(6)+' · Ortalama '+money(p.entry)+' · Değer '+money(v)+' · K/Z <b class="'+(z>=0?"positive":"negative")+'">'+money(z)+'</b></p><button onclick="paperSell(\''+p.id+'\')">Sanal sat</button></div>';}).join(""):"Henüz açık pozisyon yok.";
+ $("paperHistory").innerHTML=paper.history.length?'<div style="overflow-x:auto"><table><thead><tr><th>Zaman</th><th>Yön</th><th>Coin</th><th>Fiyat</th><th>Tutar</th><th>Kaynak</th><th>K/Z</th></tr></thead><tbody>'+paper.history.slice(0,100).map(t=>'<tr><td>'+new Date(t.time).toLocaleString("tr-TR")+'</td><td>'+t.side+'</td><td>'+safe(t.symbol)+'</td><td>'+money(t.price)+'</td><td>'+money(t.amount)+'</td><td>'+safe(t.source)+'</td><td>'+(t.profit===undefined?"—":money(t.profit))+'</td></tr>').join("")+'</tbody></table></div>':"Henüz işlem yok.";
+ $("robotState").textContent=paper.robotOn?"Robot çalışıyor":"Robot kapalı";$("robotTrades").textContent=paper.history.filter(t=>t.source.startsWith("ROBOT")).length;$("robotOpen").textContent=ps.length;
+ $("robotPnl").textContent=money(paper.history.filter(t=>t.profit!==undefined&&t.source.startsWith("ROBOT")).reduce((s,t)=>s+t.profit,0));$("robotSignal").textContent=robotLastSignal;
+}
+function loadSettingsForm(){Object.keys(paperDefaults).forEach(k=>{const e=$("cfg"+k[0].toUpperCase()+k.slice(1));if(e)e.value=paperConfig[k];});}
+function resetPaper(){if(!confirm("Sanal hesap ve geçmiş sıfırlansın mı?"))return;paper={cash:paperConfig.capital,positions:{},history:[],robotOn:false};savePaper();renderPaper();}
+$("manualBuy").onclick=()=>{const c=findCoin($("manualSymbol").value);if(!c){alert("Coin bulunamadı; Spot verisi yüklenmiş olmalı.");return;}paperBuy(c,$("manualAmount").value||paperConfig.order);};
+$("robotStart").onclick=()=>{paper.robotOn=true;savePaper();renderPaper();$("robotLog").textContent="Robot aktif; sinyal koşulları izleniyor.";};
+$("robotStop").onclick=()=>{paper.robotOn=false;savePaper();renderPaper();$("robotLog").textContent="Robot durduruldu; açık pozisyonlar korundu.";};
+$("saveSettings").onclick=()=>{const next={};Object.keys(paperDefaults).forEach(k=>next[k]=Number($("cfg"+k[0].toUpperCase()+k.slice(1)).value));if(Object.values(next).some(v=>!Number.isFinite(v)||v<=0)||next.buyer<50||next.buyer>99||next.maxOpen>20){$("settingsMessage").textContent="Geçerli pozitif değerler girin; alıcı baskısı 50-99, pozisyon sayısı en fazla 20 olmalı.";return;}paperConfig=next;savePaperConfig();if(!paper.history.length&&!Object.keys(paper.positions).length){paper.cash=paperConfig.capital;savePaper();} $("settingsMessage").textContent="Ayarlar kaydedildi.";renderPaper();};
+$("exportTrades").onclick=()=>{const blob=new Blob([JSON.stringify(paper,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="piyasa-radari-sanal-hesap.json";a.click();URL.revokeObjectURL(a.href);};
+$("resetPaper").onclick=resetPaper;
+
 // TAB EVENTS
-document.querySelectorAll(".tabs button").forEach(b=>{
- b.addEventListener("click",()=>{
-  document.querySelectorAll(".tabs button")
-   .forEach(x=>x.classList.remove("active"));
-  b.classList.add("active");
-  state.tab=b.dataset.tab;
-  render();
- });
-});
+const marketTabs=["all","spot","alpha","low","high","unknown","surge","buyer","watch"];
+function showAppView(tab){const market=marketTabs.includes(tab);$("marketView").classList.toggle("hidden",!market);["portfolio","trades","robot","settings"].forEach(n=>$("app-"+n).classList.toggle("hidden",tab!==n));}
+document.querySelectorAll(".tabs button").forEach(b=>{b.addEventListener("click",()=>{document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("active"));b.classList.add("active");state.tab=b.dataset.tab;showAppView(state.tab);render();if(!marketTabs.includes(state.tab)){renderPaper();if(state.tab==="settings")loadSettingsForm();}});});
 
 $("search").addEventListener("input",render);
 $("sort").addEventListener("change",render);
