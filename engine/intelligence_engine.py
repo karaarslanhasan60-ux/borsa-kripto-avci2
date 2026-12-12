@@ -41,54 +41,40 @@ def f(v):
     except (TypeError, ValueError): return 0.0
 
 def alpha_data():
-    base = "https://www.binance.com"
-    token_url = base + "/bapi/defi/v1/public/wallet-direct/buw/wallet/cex/alpha/all/token/list"
-    ticker_url = base + "/bapi/defi/v1/public/alpha-trade/ticker"
-    tokens = unwrap(get_json(token_url))
-    tickers = unwrap(get_json(ticker_url))
-    by_id = {}
-    for t in tokens:
-        tid = str(pick(t, "alphaId", "tokenId", "id", "alphaTokenId", default=""))
-        if tid: by_id[tid] = t
+    # Binance Alpha token list itself carries the current public market snapshot,
+    # including Alpha ID, price, 24h change, volume, liquidity and supply.
+    url = "https://www.binance.com/bapi/defi/v1/public/wallet-direct/buw/wallet/cex/alpha/all/token/list"
+    tokens = unwrap(get_json(url))
     rows = []
-    for x in tickers:
-        sym = str(pick(x, "symbol", "s", default=""))
-        m = re.match(r"ALPHA_(\d+)USDT$", sym)
-        if not m: continue
-        token = by_id.get(m.group(1), {})
+    for t in tokens:
+        alpha_id = str(pick(t, "alphaId", "tokenId", default=""))
+        if not alpha_id: continue
         rows.append({
-            "market": "ALPHA", "symbol": str(pick(token, "symbol", "tokenSymbol", "ticker", default=sym)),
-            "pair": sym, "token_id": m.group(1),
-            "name": str(pick(token, "name", "tokenName", default="")),
-            "price": f(pick(x, "lastPrice", "price", "c")),
-            "change_24h": f(pick(x, "priceChangePercent", "changePercent", "P")),
-            "quote_volume_24h": f(pick(x, "quoteVolume", "amount", "quoteVol")),
-            "volume_24h": f(pick(x, "volume", "baseVolume")),
-            "source": "Binance Alpha public ticker"
+            "market": "ALPHA",
+            "symbol": str(pick(t, "symbol", default="")),
+            "pair": alpha_id + "USDT",
+            "token_id": alpha_id,
+            "name": str(pick(t, "name", default="")),
+            "price": f(pick(t, "price")),
+            "change_24h": f(pick(t, "percentChange24h", "priceChangePercent")),
+            "quote_volume_24h": f(pick(t, "volume24h", "quoteVolume")),
+            "market_cap": f(pick(t, "marketCap")),
+            "fdv": f(pick(t, "fdv")),
+            "liquidity": f(pick(t, "liquidity")),
+            "total_supply": f(pick(t, "totalSupply")),
+            "circulating_supply": f(pick(t, "circulatingSupply")),
+            "holders": int(f(pick(t, "holders"))),
+            "listing_time": pick(t, "listingTime"),
+            "source": "Binance Alpha token list"
         })
     rows.sort(key=lambda z: z["quote_volume_24h"], reverse=True)
-    return {"count": len(rows), "tokens_seen": len(tokens), "items": rows[:250]}
+    return {"count": len(rows), "tokens_seen": len(tokens), "items": rows[:500]}
 
 def futures_data():
-    tickers = get_json("https://fapi.binance.com/fapi/v1/ticker/24hr")
-    rows = [x for x in tickers if x.get("symbol", "").endswith("USDT")]
-    rows.sort(key=lambda x: f(x.get("quoteVolume")), reverse=True)
-    premiums = get_json("https://fapi.binance.com/fapi/v1/premiumIndex")
-    pmap = {x.get("symbol"): x for x in premiums if isinstance(x, dict)}
-    out = []
-    for x in rows[:100]:
-        p = pmap.get(x["symbol"], {})
-        out.append({
-            "symbol": x["symbol"], "price": f(x.get("lastPrice")),
-            "change_24h": f(x.get("priceChangePercent")),
-            "quote_volume_24h": f(x.get("quoteVolume")),
-            "trades_24h": int(f(x.get("count"))),
-            "funding_rate": f(p.get("lastFundingRate")),
-            "mark_price": f(p.get("markPrice")),
-            "index_price": f(p.get("indexPrice")),
-            "next_funding_time": int(f(p.get("nextFundingTime")))
-        })
-    return {"count": len(rows), "items": out}
+    # The GitHub-hosted runner may be geoblocked by Binance fapi. The dashboard
+    # uses the public USD-M Futures WebSocket directly from the user's browser.
+    return {"count": 0, "items": [], "available": False,
+            "reason": "Futures canlı akışı robot panelindeki Binance Futures WebSocket üzerinden alınır."}
 
 def market_metadata():
     key = os.environ.get("COINGECKO_DEMO_API_KEY", "").strip()
