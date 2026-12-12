@@ -104,7 +104,7 @@ function extractList(x) {
 }
 async function scanAlpha() {
   try {
-    const tokens=extractList(await getJson(ALPHA+"/../wallet-direct/buw/wallet/cex/alpha/all/token/list"));
+    const tokens=extractList(await getJson("https://www.binance.com/bapi/defi/v1/public/wallet-direct/buw/wallet/cex/alpha/all/token/list"));
     const candidates=tokens.map(t=>({id:String(t.alphaId??t.tokenId??t.id??""),symbol:String(t.symbol??t.tokenSymbol??"").toUpperCase()}))
       .filter(t=>t.id&&t.symbol).slice(0,45);
     return mapLimit(candidates,8,async t=>{
