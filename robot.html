@@ -31,9 +31,9 @@
 <div class="row" id="intelTabs">
 <button data-tab="alpha" class="primary">Binance Alpha</button><button data-tab="futures">Futures</button><button data-tab="social">Sosyal medya</button><button data-tab="news">Haberler</button><button data-tab="fundamentals">Arz / piyasa değeri</button>
 </div>
-<p class="notice" id="intelUpdated">Spot/Alpha/Futures alıcı oranları Binance 24 saatlik ticker verisindeki taker-buy oranıdır; 1 dakikalık gerçek alıcı baskısı değildir. Futures funding ve açık pozisyon verileri Binance halka açık USD-M REST uç noktalarından en yüksek hacimli 10 sözleşme için yaklaşık 1 dakikada bir sorgulanır. OI değişimi son iki 5 dakikalık ölçümün farkıdır; erişim/CORS engelinde boş gösterilir.</p>
+<p class="notice" id="intelUpdated">Spot/Alpha/Futures 1 dakikalık alıcı oranı ve işlem sayısı Binance 1m mumundaki taker-buy hacmi ve işlem verisinden hesaplanır. Spot/Alpha kaynaklarında metrikler ayrı kaynak notlarıyla gösterilir. Futures funding ve açık pozisyon verileri Binance halka açık USD-M REST uç noktalarından en yüksek hacimli 10 sözleşme için yaklaşık 1 dakikada bir sorgulanır. OI değişimi son iki 5 dakikalık ölçümün farkıdır; erişim/CORS engelinde boş gösterilir.</p>
 <div id="intel-alpha" class="intelPane"><div class="tablewrap"><table><thead><tr><th>Alpha coin</th><th>Fiyat</th><th>1 dk</th><th>5 dk</th><th>24s</th><th>Hacim USDT</th><th>Alıcı baskısı</th><th>İşlem</th><th>Hacim x</th><th>Puan</th><th>Erken sinyal</th></tr></thead><tbody id="alphaRows"><tr><td colspan="9" class="empty">Alpha verisi bekleniyor.</td></tr></tbody></table></div></div>
-<div id="intel-futures" class="intelPane" hidden><div class="tablewrap"><table><thead><tr><th>Parite</th><th>24s</th><th>Hacim USDT</th><th>Funding</th><th>İşlem</th><th>24s alıcı oranı</th><th>Funding</th><th>Açık pozisyon</th><th>OI 5dk</th><th>Puan</th></tr></thead><tbody id="futuresRows"><tr><td colspan="10" class="empty">Futures verisi bekleniyor.</td></tr></tbody></table></div></div>
+<div id="intel-futures" class="intelPane" hidden><div class="tablewrap"><table><thead><tr><th>Parite</th><th>24s</th><th>Hacim USDT</th><th>24s işlem</th><th>1dk alıcı oranı</th><th>Funding</th><th>Açık pozisyon</th><th>OI 5dk</th><th>Puan</th></tr></thead><tbody id="futuresRows"><tr><td colspan="10" class="empty">Futures verisi bekleniyor.</td></tr></tbody></table></div></div>
 <div id="intel-social" class="intelPane" hidden><p class="notice">Yalnızca erişilebilen gerçek gönderiler gösterilir. X taraması için X API erişim anahtarı gerekir; Reddit herkese açık araması sınırlanabilir.</p><div id="socialRows"><div class="empty">Sosyal veriler bekleniyor.</div></div></div>
 <div id="intel-news" class="intelPane" hidden><div id="newsRows"><div class="empty">Haberler bekleniyor.</div></div></div>
 <div id="intel-fundamentals" class="intelPane" hidden><p class="notice">CoinGecko Demo API anahtarı eklenirse dolaşımdaki arz, maksimum arz ve piyasa değeri görüntülenir. Kaynağın sağlamadığı alanlar boş bırakılır.</p><div class="tablewrap"><table><thead><tr><th>Coin</th><th>Fiyat</th><th>Piyasa değeri</th><th>Dolaşan arz</th><th>Maks. arz</th></tr></thead><tbody id="fundRows"><tr><td colspan="5" class="empty">Temel veriler bekleniyor.</td></tr></tbody></table></div></div>
@@ -154,14 +154,17 @@ async function loadFuturesDerivatives(){
    const symbol=x.s;
    try{
     const base='https://fapi.binance.com';
-    const [premium,oi,hist]=await Promise.all([
+    const [premium,oi,hist,kline]=await Promise.all([
      fetch(base+'/fapi/v1/premiumIndex?symbol='+encodeURIComponent(symbol),{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('premium '+r.status);return r.json()}),
      fetch(base+'/fapi/v1/openInterest?symbol='+encodeURIComponent(symbol),{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('OI '+r.status);return r.json()}),
-     fetch(base+'/futures/data/openInterestHist?symbol='+encodeURIComponent(symbol)+'&period=5m&limit=2',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('OI hist '+r.status);return r.json()})
+     fetch(base+'/futures/data/openInterestHist?symbol='+encodeURIComponent(symbol)+'&period=5m&limit=2',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('OI hist '+r.status);return r.json()}),
+     fetch(base+'/fapi/v1/klines?symbol='+encodeURIComponent(symbol)+'&interval=1m&limit=2',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Kline '+r.status);return r.json()})
     ]);
     const prev=Array.isArray(hist)&&hist.length>1?num(hist[hist.length-2].sumOpenInterestValue):0;
     const curr=Array.isArray(hist)&&hist.length?num(hist[hist.length-1].sumOpenInterestValue):0;
-    futuresDerivatives[symbol]={funding:num(premium.lastFundingRate)*100,markPrice:num(premium.markPrice),openInterest:num(oi.openInterest),oiValue:curr,oiChange:prev>0?(curr/prev-1)*100:null,updated:Date.now()};
+    const last=Array.isArray(kline)&&kline.length?kline[kline.length-1]:null,prior=Array.isArray(kline)&&kline.length>1?kline[kline.length-2]:null;
+    const qv=last?num(last[7]):0,buyQ=last?num(last[10]):0,prevQ=prior?num(prior[7]):0;
+    futuresDerivatives[symbol]={funding:num(premium.lastFundingRate)*100,markPrice:num(premium.markPrice),openInterest:num(oi.openInterest),oiValue:curr,oiChange:prev>0?(curr/prev-1)*100:null,buyRatio:qv>0?buyQ/qv*100:null,volumeX:prevQ>0?qv/prevQ:null,trades:last?num(last[8]):null,updated:Date.now()};
    }catch(err){futuresDerivatives[symbol]={...(futuresDerivatives[symbol]||{}),error:String(err.message||err)}}
   }));
   futuresDerivUpdated=Date.now();
@@ -171,7 +174,7 @@ function renderFuturesLive(){
  const rows=Object.values(futuresLive).sort((a,b)=>num(b.q)-num(a.q)).slice(0,80);
  if(rows.length){
   $('futuresRows').innerHTML=rows.map(x=>{
-   const total=num(x.q),buy=num(x.Q),ratio=total>0?buy/total*100:50,change=num(x.P),d=futuresDerivatives[x.s]||{};
+   const total=num(x.q),change=num(x.P),d=futuresDerivatives[x.s]||{},ratio=d.buyRatio===null||d.buyRatio===undefined?50:d.buyRatio;
    const oiBoost=d.oiChange===null||d.oiChange===undefined?0:Math.max(-2,Math.min(2,d.oiChange));
    const score=unifiedSignalScore({c1:change/24,c3:change/8,buyer:ratio,volumeX:1+Math.max(0,oiBoost)/2,tradeX:1});
    return '<tr><td>'+safe(x.s)+'</td><td class="'+(change>=0?'green':'red')+'">'+fmt(change,2)+'%</td><td>'+fmt(total,0)+'</td><td>'+fmt(x.n,0)+'</td><td>'+fmt(ratio,1)+'%</td><td>'+ (d.funding===undefined?'—':fmt(d.funding,4)+'%')+'</td><td>'+fmt(d.openInterest,2)+'</td><td>'+ (d.oiChange===undefined||d.oiChange===null?'—':fmt(d.oiChange,2)+'%')+'</td><td>'+score.score+'</td></tr>';
