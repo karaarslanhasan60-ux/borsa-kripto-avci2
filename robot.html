@@ -232,7 +232,8 @@ async function scanAlphaMomentum(){
      const currentTrades=tradesOf(last),baseTrades=candles.slice(0,-1).map(tradesOf).filter(v=>v>0);
      const tradeX=baseTrades.length&&baseTrades.reduce((a,b)=>a+b,0)>0?currentTrades/(baseTrades.reduce((a,b)=>a+b,0)/baseTrades.length):0;
      const buyRatio=currentVol>0?buyQuote/currentVol*100:50;
-     const socialScore=num(intelligence.social?.summary?.[x.symbol+'USDT']?.score);\n     const unified=unifiedSignalScore({c1,c3:c5,buyer:buyRatio,volumeX,tradeX,socialScore});
+     const socialScore=num(intelligence.social?.summary?.[x.symbol+'USDT']?.score);
+     const unified=unifiedSignalScore({c1,c3:c5,buyer:buyRatio,volumeX,tradeX,socialScore});
      return {id:x.token_id||symbol,data:{price:closes[closes.length-1],c1,c5,buyRatio,trades:currentTrades,volumeX,tradeX,score:unified.score,signal:unified.signal,updated:Date.now()}};
     }catch(e){return {error:true}}
    }));
