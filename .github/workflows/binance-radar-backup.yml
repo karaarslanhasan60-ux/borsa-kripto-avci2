@@ -1,0 +1,41 @@
+name: Binance Radar Backup
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/5 * * * *"
+  push:
+    branches:
+      - feature/github-actions-paper-engine
+    paths-ignore:
+      - "data/robot-state.json"
+permissions:
+  contents: write
+concurrency:
+  group: binance-radar-backup
+  cancel-in-progress: true
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python engine/robot_engine.py
+      - name: Check dashboard JavaScript syntax
+        run: |
+          python -c "from pathlib import Path; import re; s=Path('robot.html').read_text(encoding='utf-8'); scripts=re.findall(r'<script>(.*?)</script>', s, re.S); assert scripts, 'No inline script found'; Path('/tmp/robot.js').write_text(scripts[-1], encoding='utf-8')"
+          node --check /tmp/robot.js
+      - name: Save snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/robot-state.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update Binance radar backup snapshot"
+            git push
+          fi
