@@ -99,6 +99,35 @@ def market_metadata():
         })
     return {"available": True, "items": items}
 
+def unlock_data():
+    # Free public daily snapshot. Provider documents /api/unlocks.json with
+    # events containing symbol/date/amount/USD value/circulating-supply share.
+    try:
+        raw = get_json("https://tokenunlocks.org/api/unlocks.json", timeout=25)
+        events = raw.get("events", []) if isinstance(raw, dict) else []
+        if not isinstance(events, list):
+            raise ValueError("Unexpected unlock feed shape")
+        clean = []
+        for item in events:
+            if not isinstance(item, dict): continue
+            symbol = str(pick(item, "symbol", "ticker", default="")).upper()
+            date = str(pick(item, "date", "unlockDate", default=""))
+            if not symbol or not date: continue
+            clean.append({
+                "symbol": symbol, "date": date,
+                "amount": f(pick(item, "amount", "tokens")),
+                "usd": f(pick(item, "usd", "valueUsd", "value")),
+                "pct_circ": f(pick(item, "pctCirc", "circulatingSupplyPercent")),
+                "streams": int(f(pick(item, "streams", default=0))),
+                "source": "TokenUnlocks.org public daily dataset"
+            })
+        clean.sort(key=lambda x: x["date"])
+        return {"available": True, "updated": raw.get("updated"), "count": len(clean),
+                "items": clean[:200], "note": "Günlük güncellenen herkese açık veri; tüm projeler/vesting sözleşmeleri kapsanmayabilir."}
+    except Exception as e:
+        return {"available": False, "count": 0, "items": [],
+                "reason": "Kilit açılım kaynağı şu anda erişilemiyor: " + str(e)[:160]}
+
 def social_data(symbols):
     raw, errors = [], []
     now = time.time()
@@ -276,6 +305,11 @@ def main():
     except Exception:
         pass
     candidates = list(dict.fromkeys(candidates))
+    try:
+        result["unlocks"] = unlock_data()
+        result["sources"]["token_unlocks"] = "ok" if result["unlocks"].get("available") else "limited"
+    except Exception as e:
+        result["unlocks"] = {"available": False, "count": 0, "items": [], "reason": str(e)[:180]}
     try:
         result["social"] = social_data(candidates)
         result["sources"]["social"] = "ok" if result["social"].get("available") else "limited"
