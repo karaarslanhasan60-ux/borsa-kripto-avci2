@@ -1,0 +1,11 @@
+name = "piyasa-radari-paper-engine"
+main = "src/index.js"
+compatibility_date = "2026-12-12"
+
+[triggers]
+crons = ["* * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "piyasa-radari"
+database_id = "CREATE_D1_DATABASE_FIRST"
