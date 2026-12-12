@@ -7,4 +7,4 @@ crons = ["* * * * *"]
 
 [[kv_namespaces]]
 binding = "RADAR_KV"
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+id = "9dd029c9c1ab451c858e438743ad9ac3"
