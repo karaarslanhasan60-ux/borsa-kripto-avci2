@@ -13,6 +13,19 @@
 <div class="card"><small>Açık pozisyon</small><div class="value" id="positions">0</div></div>
 <div class="card"><small>Son tarama</small><div class="value" id="lastscan">—</div></div>
 </section>
+<section class="panel">
+<h2>Çoklu piyasa ve istihbarat merkezi</h2>
+<div class="row" id="intelTabs">
+<button data-tab="alpha" class="primary">Binance Alpha</button><button data-tab="futures">Futures</button><button data-tab="social">Sosyal medya</button><button data-tab="news">Haberler</button><button data-tab="fundamentals">Arz / piyasa değeri</button><button data-tab="unlocks">Kilit açılımları</button>
+</div>
+<p class="notice" id="intelUpdated">Spot/Alpha/Futures 1 dakikalık alıcı oranı ve işlem sayısı Binance 1m mumundaki taker-buy hacmi ve işlem verisinden hesaplanır. Spot/Alpha kaynaklarında metrikler ayrı kaynak notlarıyla gösterilir. Futures funding ve açık pozisyon verileri Binance halka açık USD-M REST uç noktalarından en yüksek hacimli 10 sözleşme için yaklaşık 1 dakikada bir sorgulanır. OI değişimi son iki 5 dakikalık ölçümün farkıdır; erişim/CORS engelinde boş gösterilir.</p>
+<div id="intel-alpha" class="intelPane"><div class="tablewrap"><table><thead><tr><th>Alpha coin</th><th>Fiyat</th><th>1 dk</th><th>5 dk</th><th>24s</th><th>Hacim USDT</th><th>Alıcı baskısı</th><th>İşlem</th><th>Hacim x</th><th>Puan</th><th>Erken sinyal</th></tr></thead><tbody id="alphaRows"><tr><td colspan="9" class="empty">Alpha verisi bekleniyor.</td></tr></tbody></table></div></div>
+<div id="intel-futures" class="intelPane" hidden><div class="tablewrap"><table><thead><tr><th>Parite</th><th>24s</th><th>Hacim USDT</th><th>24s işlem</th><th>1dk alıcı oranı</th><th>Funding</th><th>Açık pozisyon</th><th>OI 5dk</th><th>Puan</th></tr></thead><tbody id="futuresRows"><tr><td colspan="10" class="empty">Futures verisi bekleniyor.</td></tr></tbody></table></div></div>
+<div id="intel-social" class="intelPane" hidden><p class="notice">Yalnızca erişilebilen gerçek gönderiler gösterilir. X taraması için X API erişim anahtarı gerekir; Reddit herkese açık araması sınırlanabilir.</p><div id="socialRows"><div class="empty">Sosyal veriler bekleniyor.</div></div></div>
+<div id="intel-news" class="intelPane" hidden><div id="newsRows"><div class="empty">Haberler bekleniyor.</div></div></div>
+<div id="intel-fundamentals" class="intelPane" hidden><p class="notice">Binance Alpha verisindeki piyasa değeri, dolaşımdaki arz ve toplam arz kullanılır. Spot coinleri için CoinGecko Demo API anahtarı yapılandırılırsa eklenir. Filtre: maksimum arz ≤100 milyon ve piyasa değeri ≤100 milyon USD. Bilinmeyen arzlar uygun kabul edilmez.</p><div class="tablewrap"><table><thead><tr><th>Piyasa</th><th>Coin</th><th>Piyasa değeri</th><th>Dolaşan arz</th><th>Maks. arz</th><th>FDV</th></tr></thead><tbody id="fundRows"><tr><td colspan="6" class="empty">Temel veriler bekleniyor.</td></tr></table></div></div>
+<div id="intel-unlocks" class="intelPane" hidden><p class="notice">Günlük herkese açık kilit açılım takvimi. Tüm projelerin ve özel vesting sözleşmelerinin eksiksiz kapsandığı garanti edilmez.</p><div class="tablewrap"><table><thead><tr><th>Tarih</th><th>Coin</th><th>Miktar</th><th>USD değeri</th><th>Dolaşıma oran</th></tr></thead><tbody id="unlockRows"><tr><td colspan="5" class="empty">Kilit açılım verisi bekleniyor.</td></tr></tbody></table></div></div>
+</section>
 <section class="panel"><h2>Robot kontrolü</h2><div class="row"><button class="primary" id="start">▶ Robotu çalıştır</button><button class="stop" id="stop">■ Durdur</button><button id="reset">Sanal hesabı sıfırla</button></div><div class="statusline"><span><i id="wsdot" class="dot"></i><span id="wsstatus">WebSocket bekleniyor</span></span><span id="scanstatus">Tarama: 10 saniyede bir</span></div><p class="notice">Robot yalnızca sanal işlem yapar. Gerçek Binance emri göndermez. Canlı tarama, bu sayfa açık ve internet bağlantısı aktifken çalışır.</p></section>
 <section class="panel"><h2>Sanal hesap ayarları</h2><div class="settings">
 <label>Sanal sermaye (USDT)<input id="capital" type="number" min="100" step="100" value="10000"></label>
@@ -31,33 +44,21 @@
 <section class="panel"><h2>Açık pozisyonlar</h2><div class="tablewrap"><table><thead><tr><th>Coin</th><th>Giriş</th><th>Son fiyat</th><th>Tutar</th><th>K/Z</th><th>İşlem</th></tr></thead><tbody id="openRows"><tr><td colspan="6" class="empty">Henüz pozisyon yok.</td></tr></tbody></table></div></section>
 <section class="panel"><h2>10 saniyelik erken hareket radarı</h2><div class="tablewrap"><table><thead><tr><th>Coin</th><th>Fiyat</th><th>1 dk</th><th>3 dk</th><th>Hacim çarpanı*</th><th>Alıcı baskısı**</th><th>Sinyal</th></tr></thead><tbody id="radarRows"><tr><td colspan="7" class="empty">Binance verisi bekleniyor.</td></tr></tbody></table></div><p class="notice">* Hacim çarpanı, 24 saatlik kümülatif hacim değişiminden türetilen yaklaşık kısa dönem ölçümüdür; kesin emir akışı değildir. ** Alıcı baskısı Binance 24 saatlik alıcı hacminden hesaplanır; 1 dakikalık alıcı/satıcı oranı değildir. Arz ve piyasa değeri verisi bu sürümde doğrulanmadığından sinyal filtresine dahil değildir. Binance Alpha henüz bu motora bağlı değildir.</p></section>
 <section class="panel"><h2>İşlem geçmişi</h2><div class="tablewrap"><table><thead><tr><th>Zaman</th><th>Coin</th><th>İşlem</th><th>Tutar</th><th>Fiyat</th><th>Sonuç</th></tr></thead><tbody id="historyRows"><tr><td colspan="6" class="empty">Henüz işlem yok.</td></tr></tbody></table></div></section>
-<section class="panel">
-<h2>Çoklu piyasa ve istihbarat merkezi</h2>
-<div class="row" id="intelTabs">
-<button data-tab="alpha" class="primary">Binance Alpha</button><button data-tab="futures">Futures</button><button data-tab="social">Sosyal medya</button><button data-tab="news">Haberler</button><button data-tab="fundamentals">Arz / piyasa değeri</button><button data-tab="unlocks">Kilit açılımları</button>
-</div>
-<p class="notice" id="intelUpdated">Spot/Alpha/Futures 1 dakikalık alıcı oranı ve işlem sayısı Binance 1m mumundaki taker-buy hacmi ve işlem verisinden hesaplanır. Spot/Alpha kaynaklarında metrikler ayrı kaynak notlarıyla gösterilir. Futures funding ve açık pozisyon verileri Binance halka açık USD-M REST uç noktalarından en yüksek hacimli 10 sözleşme için yaklaşık 1 dakikada bir sorgulanır. OI değişimi son iki 5 dakikalık ölçümün farkıdır; erişim/CORS engelinde boş gösterilir.</p>
-<div id="intel-alpha" class="intelPane"><div class="tablewrap"><table><thead><tr><th>Alpha coin</th><th>Fiyat</th><th>1 dk</th><th>5 dk</th><th>24s</th><th>Hacim USDT</th><th>Alıcı baskısı</th><th>İşlem</th><th>Hacim x</th><th>Puan</th><th>Erken sinyal</th></tr></thead><tbody id="alphaRows"><tr><td colspan="9" class="empty">Alpha verisi bekleniyor.</td></tr></tbody></table></div></div>
-<div id="intel-futures" class="intelPane" hidden><div class="tablewrap"><table><thead><tr><th>Parite</th><th>24s</th><th>Hacim USDT</th><th>24s işlem</th><th>1dk alıcı oranı</th><th>Funding</th><th>Açık pozisyon</th><th>OI 5dk</th><th>Puan</th></tr></thead><tbody id="futuresRows"><tr><td colspan="10" class="empty">Futures verisi bekleniyor.</td></tr></tbody></table></div></div>
-<div id="intel-social" class="intelPane" hidden><p class="notice">Yalnızca erişilebilen gerçek gönderiler gösterilir. X taraması için X API erişim anahtarı gerekir; Reddit herkese açık araması sınırlanabilir.</p><div id="socialRows"><div class="empty">Sosyal veriler bekleniyor.</div></div></div>
-<div id="intel-news" class="intelPane" hidden><div id="newsRows"><div class="empty">Haberler bekleniyor.</div></div></div>
-<div id="intel-fundamentals" class="intelPane" hidden><p class="notice">Binance Alpha verisindeki piyasa değeri, dolaşımdaki arz ve toplam arz kullanılır. Spot coinleri için CoinGecko Demo API anahtarı yapılandırılırsa eklenir. Filtre: maksimum arz ≤100 milyon ve piyasa değeri ≤100 milyon USD. Bilinmeyen arzlar uygun kabul edilmez.</p><div class="tablewrap"><table><thead><tr><th>Piyasa</th><th>Coin</th><th>Piyasa değeri</th><th>Dolaşan arz</th><th>Maks. arz</th><th>FDV</th></tr></thead><tbody id="fundRows"><tr><td colspan="6" class="empty">Temel veriler bekleniyor.</td></tr></table></div></div>
-<div id="intel-unlocks" class="intelPane" hidden><p class="notice">Günlük herkese açık kilit açılım takvimi. Tüm projelerin ve özel vesting sözleşmelerinin eksiksiz kapsandığı garanti edilmez.</p><div class="tablewrap"><table><thead><tr><th>Tarih</th><th>Coin</th><th>Miktar</th><th>USD değeri</th><th>Dolaşıma oran</th></tr></thead><tbody id="unlockRows"><tr><td colspan="5" class="empty">Kilit açılım verisi bekleniyor.</td></tr></tbody></table></div></div>
-</section>
+
 <section class="panel"><h2>Veri ve kayıt bilgisi</h2><p class="notice">Canlı fiyatlar Binance halka açık WebSocket akışından alınır; API anahtarı gerekmez. Sanal bakiye, pozisyonlar ve geçmiş bu telefonun tarayıcı hafızasında (localStorage) saklanır. Site verileri silinirse kayıtlar kaybolabilir; başka cihazla otomatik eşitlenmez. GitHub Actions beş dakikada bir piyasa yedek görüntüsü üretir; bu, telefonun sanal işlem kayıtlarını GitHub'a yüklemez.</p></section>
 <div class="footer">PAPER TRADING · GERÇEK EMİR KAPALI · YALNIZCA BINANCE SPOT</div></main>
 <script>
 const $=id=>document.getElementById(id);
 const KEY='kripto_robot_paper_v2';
 const defaults={capital:10000,cash:10000,realized:0,positions:[],history:[],running:false,tradeSize:200,takeProfit:5,stopLoss:3,minVolume:1.5,minBuyer:52,maxPositions:5,minSignalScore:65,scanSeconds:10,autoTrading:true,signalNotifications:false,lastSignalNotified:{}};
-let state=loadState(),prices={},samples={},lastTickers={},socket=null,scanTimer=null,lastScan=0,wsRetry=0;
+let state=loadState(),prices={},samples={},lastTickers={},socket=null,scanTimer=null,lastScan=0,wsRetry=0,lastSpotTick=0,restBusy=false,restTimer=null;
 function loadState(){try{return Object.assign({},defaults,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return {...defaults}}}
 function save(){localStorage.setItem(KEY,JSON.stringify(state))}
 function num(v){return Number(v)||0}
 function fmt(v,d=4){return num(v).toLocaleString('tr-TR',{minimumFractionDigits:0,maximumFractionDigits:d})}
 function money(v){return fmt(v,2)+' USDT'}
 function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function setStatus(s,ok){$('connection').textContent=s;$('connection').style.background=ok?'#e4f7ef':'#fff0d6';$('connection').style.color=ok?'#08734f':'#865600';$('wsdot').className='dot'+(ok?' on':'');$('wsstatus').textContent=ok?'Binance canlı akış bağlı':'WebSocket bağlantısı bekleniyor'}
+function setStatus(s,ok){$('connection').textContent=s;$('connection').style.background=ok?'#e4f7ef':'#fff0d6';$('connection').style.color=ok?'#08734f':'#865600';$('wsdot').className='dot'+(ok?' on':'');$('wsstatus').textContent=ok?(s.includes('REST')?'Binance REST yedek veri':'Binance canlı akış bağlı'):'WebSocket bağlantısı bekleniyor'}
 function configToUI(){['capital','tradeSize','takeProfit','stopLoss','minVolume','minBuyer','maxPositions','minSignalScore','scanSeconds'].forEach(k=>$(k).value=state[k]);$('autoTrading').value=String(state.autoTrading!==false);$('signalNotifications').value=String(!!state.signalNotifications)}
 function updateUI(){
  const equity=state.cash+state.positions.reduce((a,p)=>a+p.amount*(num(prices[p.symbol]?.c)||p.entry)/p.entry,0);
@@ -80,7 +81,7 @@ function sell(symbol){
  const value=p.qty*price,pnl=value-p.amount;state.cash+=value;state.realized+=pnl;state.positions.splice(i,1);logTrade(p.symbol,'SANAL SAT',value,price,pnl);save();updateUI();
 }
 function processTickers(arr){
- const now=Date.now();
+ const now=Date.now();lastSpotTick=now;
  for(const t of arr){if(!t.s||!t.s.endsWith('USDT'))continue;const symbol=t.s,price=num(t.c),q=num(t.q),buyQ=num(t.Q),allQ=num(t.q);if(!price)continue;
   prices[symbol]={c:price,q,buyer:allQ?buyQ/allQ*100:50,p24:num(t.P),quoteVol:q};
   if(!samples[symbol])samples[symbol]=[];
@@ -135,11 +136,20 @@ function scan(){
  }
  $('scanstatus').textContent='Tarama: '+(state.scanSeconds||10)+' saniyede bir · '+radar.length+' parite değerlendirildi';updateUI();save();
 }
+async function pollSpotRest(){
+ if(restBusy||Date.now()-lastSpotTick<12000)return;restBusy=true;
+ const endpoints=['https://api.binance.com/api/v3/ticker/24hr','https://api1.binance.com/api/v3/ticker/24hr','https://data-api.binance.vision/api/v3/ticker/24hr'];
+ try{
+  let data=null;
+  for(const url of endpoints){try{const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const j=await r.json();if(Array.isArray(j)&&j.length){data=j;break}}catch(e){}}
+  if(data){processTickers(data.filter(x=>x.symbol?.endsWith('USDT')).map(x=>({s:x.symbol,c:x.lastPrice,q:x.quoteVolume,Q:x.takerBuyQuoteAssetVolume,P:x.priceChangePercent,n:x.count})));if(socket?.readyState!==WebSocket.OPEN)setStatus('Binance REST yedek akışı aktif',true)}
+ }catch(e){setStatus('Binance Spot bağlantısı bekleniyor · REST yedeği deneniyor',false)}finally{restBusy=false}
+}
 function connect(){
  try{if(socket)socket.close();socket=new WebSocket('wss://stream.binance.com:9443/ws/!ticker@arr');
  socket.onopen=()=>{wsRetry=0;setStatus('Binance Spot canlı',true)};
  socket.onmessage=e=>{try{const data=JSON.parse(e.data);if(Array.isArray(data))processTickers(data);else processTickers([data])}catch(err){}};
- socket.onerror=()=>setStatus('Binance bağlantı hatası',false);
+ socket.onerror=()=>{setStatus('Binance WebSocket erişilemiyor · REST yedeği devrede',false);pollSpotRest()};
  socket.onclose=()=>{setStatus('Bağlantı kesildi · yeniden deneniyor',false);setTimeout(connect,Math.min(30000,2000*Math.pow(2,Math.min(wsRetry++,4))))};
  }catch(e){setStatus('WebSocket başlatılamadı',false);setTimeout(connect,10000)}
 }
@@ -274,6 +284,6 @@ async function loadIntel(){
  try{const r=await fetch('./data/intelligence.json?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);intelligence=await r.json();renderIntel();scanAlphaMomentum()}catch(e){$('intelUpdated').textContent='İstihbarat verisi henüz yayınlanmadı: '+e.message}
 }
 $('intelTabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;document.querySelectorAll('.intelPane').forEach(p=>p.hidden=true);$('intel-'+b.dataset.tab).hidden=false;document.querySelectorAll('#intelTabs button').forEach(x=>x.classList.toggle('primary',x===b))});
-loadIntel();setInterval(loadIntel,60000);setInterval(scanAlphaMomentum,15000);connectFutures();
+loadIntel();setInterval(loadIntel,60000);setInterval(scanAlphaMomentum,15000);setInterval(pollSpotRest,12000);connectFutures();
 configToUI();updateUI();connect();scanTimer=setInterval(scan,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)scan()});
 </script></body></html>
