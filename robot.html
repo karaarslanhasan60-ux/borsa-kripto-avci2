@@ -104,7 +104,8 @@ function unifiedSignalScore({c1=0,c3=0,buyer=50,volumeX=0,tradeX=0,socialScore=0
 function getRadar(){
  const out=[];for(const [symbol,p] of Object.entries(prices)){const s=samples[symbol]||[];if(s.length<4)continue;
  const c1=pctChange(s,60000,p.c),c3=pctChange(s,180000,p.c),vx=volumeX(s),buyer=p.buyer;
- const socialScore=num(intelligence.social?.summary?.[symbol]?.score);\n const unified=unifiedSignalScore({c1,c3,buyer,volumeX:vx,socialScore});
+ const socialScore=num(intelligence.social?.summary?.[symbol]?.score);
+ const unified=unifiedSignalScore({c1,c3,buyer,volumeX:vx,socialScore});
  const score=unified.score;
  const signal=(c1>=0.20&&c3>=0.35&&vx>=num(state.minVolume)&&buyer>=num(state.minBuyer)&&unified.signal)?'ERKEN HAREKET':(score>=25?'İZLE':'—');
  out.push({symbol,p,c1,c3,vx,buyer,score,signal});
