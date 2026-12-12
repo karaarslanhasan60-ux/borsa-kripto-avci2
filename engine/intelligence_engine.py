@@ -54,6 +54,8 @@ def alpha_data():
             "symbol": str(pick(t, "symbol", default="")),
             "pair": alpha_id + "USDT",
             "token_id": alpha_id,
+            "chain_id": str(pick(t, "chainId", "chainID", default="")),
+            "contract_address": str(pick(t, "contractAddress", "contract_address", default="")),
             "name": str(pick(t, "name", default="")),
             "price": f(pick(t, "price")),
             "change_24h": f(pick(t, "percentChange24h", "priceChangePercent")),
