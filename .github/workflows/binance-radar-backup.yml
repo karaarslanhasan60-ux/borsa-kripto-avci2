@@ -26,6 +26,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: python engine/robot_engine.py
+      - name: Check dashboard JavaScript syntax
+        run: |
+          python -c "from pathlib import Path; import re; s=Path('robot.html').read_text(encoding='utf-8'); scripts=re.findall(r'<script>(.*?)</script>', s, re.S); assert scripts, 'No inline script found'; Path('/tmp/robot.js').write_text(scripts[-1], encoding='utf-8')"
+          node --check /tmp/robot.js
       - name: Save snapshot
         run: |
           git config user.name "github-actions[bot]"
