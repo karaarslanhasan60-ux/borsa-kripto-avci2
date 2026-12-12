@@ -31,7 +31,7 @@
 <div class="row" id="intelTabs">
 <button data-tab="alpha" class="primary">Binance Alpha</button><button data-tab="futures">Futures</button><button data-tab="social">Sosyal medya</button><button data-tab="news">Haberler</button><button data-tab="fundamentals">Arz / piyasa değeri</button>
 </div>
-<p class="notice" id="intelUpdated">Harici veri kaynakları bekleniyor. Sunucu taraması yaklaşık 5 dakikada bir güncellenir.</p>
+<p class="notice" id="intelUpdated">Spot/Alpha/Futures alıcı oranları, Binance 24 saatlik ticker verisindeki taker-buy oranıdır; 1 dakikalık gerçek alıcı baskısı değildir. Funding verisi bu akışta henüz yoktur. Harici sunucu verileri yaklaşık 5 dakikada bir güncellenir.</p>
 <div id="intel-alpha" class="intelPane"><div class="tablewrap"><table><thead><tr><th>Alpha coin</th><th>Fiyat</th><th>1 dk</th><th>5 dk</th><th>24s</th><th>Hacim USDT</th><th>Alıcı baskısı</th><th>İşlem</th><th>Hacim x</th><th>Puan</th><th>Erken sinyal</th></tr></thead><tbody id="alphaRows"><tr><td colspan="9" class="empty">Alpha verisi bekleniyor.</td></tr></tbody></table></div></div>
 <div id="intel-futures" class="intelPane" hidden><div class="tablewrap"><table><thead><tr><th>Parite</th><th>24s</th><th>Hacim USDT</th><th>Funding</th><th>İşlem</th><th>Alıcı baskısı</th><th>Puan</th></tr></thead><tbody id="futuresRows"><tr><td colspan="7" class="empty">Futures verisi bekleniyor.</td></tr></tbody></table></div></div>
 <div id="intel-social" class="intelPane" hidden><p class="notice">Yalnızca erişilebilen gerçek gönderiler gösterilir. X taraması için X API erişim anahtarı gerekir; Reddit herkese açık araması sınırlanabilir.</p><div id="socialRows"><div class="empty">Sosyal veriler bekleniyor.</div></div></div>
@@ -147,7 +147,13 @@ function connectFutures(){
 }
 function renderFuturesLive(){
  const rows=Object.values(futuresLive).sort((a,b)=>num(b.q)-num(a.q)).slice(0,80);
- if(rows.length)$('futuresRows').innerHTML=rows.map(x=>'<tr><td>'+safe(x.s)+'</td><td class="'+(num(x.P)>=0?'green':'red')+'">'+fmt(x.P,2)+'%</td><td>'+fmt(x.q,0)+'</td><td>—</td><td>'+fmt(x.n,0)+'</td></tr>').join('');
+ if(rows.length){
+  $('futuresRows').innerHTML=rows.map(x=>{
+   const total=num(x.q),buy=num(x.Q),ratio=total>0?buy/total*100:50,change=num(x.P);
+   const score=unifiedSignalScore({c1:change/24,c3:change/8,buyer:ratio,volumeX:1,tradeX:1});
+   return '<tr><td>'+safe(x.s)+'</td><td class="'+(change>=0?'green':'red')+'">'+fmt(change,2)+'%</td><td>'+fmt(total,0)+'</td><td>—</td><td>'+fmt(x.n,0)+'</td><td>'+fmt(ratio,1)+'%</td><td>'+score.score+'</td></tr>';
+  }).join('');
+ }
 }
 
 function renderIntel(){
