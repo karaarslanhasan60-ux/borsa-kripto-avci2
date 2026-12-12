@@ -100,74 +100,122 @@ def market_metadata():
     return {"available": True, "items": items}
 
 def social_data(symbols):
-    items, errors = [], []
-    # Bluesky public search is keyless, though it may apply rate limits.
+    raw, errors = [], []
+    now = time.time()
+    # Search results are untrusted and may match unrelated tickers. Require an
+    # exact ticker/hash mention in the post body before associating it to a coin.
+    def exact_mentions(text, candidates):
+        upper = (text or "").upper()
+        found = []
+        for sym in candidates:
+            ticker = sym.replace("USDT", "").upper()
+            if len(ticker) < 3: continue
+            if re.search(r"(?<![A-Z0-9])(?:\$|#)?" + re.escape(ticker) + r"(?![A-Z0-9])", upper):
+                found.append(sym)
+        return found
+
+    symbols = list(dict.fromkeys(symbols))[:50]
     bluesky_items = []
     for symbol in symbols[:18]:
         term = symbol.replace("USDT", "").strip()
-        if not term: continue
-        query = urllib.parse.urlencode({"q": term + " crypto", "limit": 12, "sort": "latest"})
+        if len(term) < 3: continue
+        query = urllib.parse.urlencode({"q": term + " crypto", "limit": 20, "sort": "latest"})
         try:
-            data = get_json("https://api.bsky.app/xrpc/app.bsky.feed.searchPosts?" + query)
+            data = get_json("https://api.bsky.app/xrpc/app.bsky.feed.searchPosts?" + query, timeout=12)
             for post in data.get("posts", []):
                 record = post.get("record", {})
-                author = post.get("author", {})
+                body = record.get("text", "")
+                matched = exact_mentions(body, [symbol])
+                if not matched: continue
+                created = record.get("createdAt") or post.get("indexedAt")
+                try:
+                    dt = datetime.fromisoformat(created.replace("Z", "+00:00")).timestamp()
+                except Exception:
+                    dt = 0
+                if not dt or now - dt > 48 * 3600: continue
+                author = post.get("author", {}).get("handle", "")
                 uri = post.get("uri", "")
                 rkey = uri.rsplit("/", 1)[-1] if uri else ""
-                handle = author.get("handle", "")
                 bluesky_items.append({
-                    "network": "Bluesky", "symbol": symbol,
-                    "title": record.get("text", "")[:500],
-                    "created_at": record.get("createdAt") or post.get("indexedAt"),
-                    "author": handle,
-                    "likes": post.get("likeCount", 0),
-                    "reposts": post.get("repostCount", 0),
+                    "network": "Bluesky", "symbol": symbol, "title": body[:500],
+                    "created_at": created, "author": author,
+                    "likes": post.get("likeCount", 0), "reposts": post.get("repostCount", 0),
                     "replies": post.get("replyCount", 0),
-                    "url": ("https://bsky.app/profile/" + handle + "/post/" + rkey) if handle and rkey else "",
+                    "url": ("https://bsky.app/profile/" + author + "/post/" + rkey) if author and rkey else "",
                     "source": "Bluesky public search"
                 })
-            time.sleep(0.18)
+            time.sleep(0.12)
         except Exception as e:
             errors.append("Bluesky: " + str(e)[:120]); break
-    # Reddit public JSON is secondary; some hosted runners block it.
+
+    reddit_items = []
     for symbol in symbols[:12]:
-        q = urllib.parse.urlencode({"q": '"' + symbol.replace("USDT", "") + '" crypto', "sort": "new", "limit": 6, "t": "day"})
+        term = symbol.replace("USDT", "").strip()
+        if len(term) < 3: continue
+        q = urllib.parse.urlencode({"q": '"' + term + '" crypto', "sort": "new", "limit": 8, "t": "day"})
         try:
             data = get_json("https://www.reddit.com/search.json?" + q,
-                            headers={"User-Agent": "KriptoRadar/1.0 public market research"})
+                            headers={"User-Agent": "KriptoRadar/1.0 public market research"}, timeout=10)
             for child in data.get("data", {}).get("children", []):
                 p = child.get("data", {})
-                items.append({"network": "Reddit", "symbol": symbol, "title": p.get("title", ""),
-                              "text": re.sub(r"<[^>]+>", " ", p.get("selftext", ""))[:500],
-                              "url": "https://www.reddit.com" + p.get("permalink", ""),
-                              "created_utc": p.get("created_utc"), "score": p.get("score", 0),
-                              "comments": p.get("num_comments", 0), "source": "Reddit public search"})
-            time.sleep(0.15)
+                body = (p.get("title", "") + " " + p.get("selftext", ""))[:1500]
+                if not exact_mentions(body, [symbol]): continue
+                created = p.get("created_utc", 0)
+                if not created or now - created > 48 * 3600: continue
+                reddit_items.append({"network": "Reddit", "symbol": symbol, "title": p.get("title", ""),
+                    "text": re.sub(r"<[^>]+>", " ", p.get("selftext", ""))[:500],
+                    "url": "https://www.reddit.com" + p.get("permalink", ""),
+                    "created_utc": created, "score": p.get("score", 0),
+                    "comments": p.get("num_comments", 0), "source": "Reddit public search"})
+            time.sleep(0.1)
         except Exception as e:
             errors.append("Reddit: " + str(e)[:120]); break
+
     bearer = os.environ.get("X_BEARER_TOKEN", "").strip()
     x_items = []
     if bearer:
         for symbol in symbols[:12]:
-            query = urllib.parse.urlencode({"query": '"' + symbol.replace("USDT", "") + '" lang:en -is:retweet',
-                                            "max_results": 10, "tweet.fields": "created_at,public_metrics"})
+            term = symbol.replace("USDT", "")
+            query = urllib.parse.urlencode({"query": '"' + term + '" lang:en -is:retweet',
+                "max_results": 10, "tweet.fields": "created_at,public_metrics"})
             try:
                 data = get_json("https://api.x.com/2/tweets/search/recent?" + query,
-                                headers={"Authorization": "Bearer " + bearer})
+                                headers={"Authorization": "Bearer " + bearer}, timeout=12)
                 for p in data.get("data", []):
+                    if not exact_mentions(p.get("text", ""), [symbol]): continue
                     x_items.append({"network": "X", "symbol": symbol, "title": p.get("text", "")[:400],
-                                    "created_at": p.get("created_at"), "metrics": p.get("public_metrics", {}),
-                                    "source": "X API v2"})
-                time.sleep(0.2)
+                        "created_at": p.get("created_at"), "metrics": p.get("public_metrics", {}),
+                        "source": "X API v2"})
+                time.sleep(0.1)
             except Exception as e:
                 errors.append("X API: " + str(e)[:120]); break
-    combined = bluesky_items + x_items + items
+
+    combined = bluesky_items + x_items + reddit_items
     combined.sort(key=lambda p: str(p.get("created_at") or p.get("created_utc") or ""), reverse=True)
+    positive = ("bullish", "breakout", "buy", "accumulate", "partnership", "launch", "listing", "adoption", "upgrade", "inflow", "surge")
+    negative = ("bearish", "sell", "dump", "hack", "exploit", "scam", "rug", "delist", "lawsuit", "outflow", "unlock")
+    summary = {}
+    for sym in symbols:
+        posts = [p for p in combined if p.get("symbol") == sym]
+        pos = neg = engagement = 0
+        for p in posts:
+            body = (p.get("title", "") + " " + p.get("text", "")).lower()
+            pos += sum(1 for w in positive if re.search(r"\b" + w + r"\b", body))
+            neg += sum(1 for w in negative if re.search(r"\b" + w + r"\b", body))
+            engagement += int(p.get("likes", 0) or 0) + int(p.get("reposts", 0) or 0) + int(p.get("replies", 0) or 0)
+            engagement += int(p.get("score", 0) or 0) + int(p.get("comments", 0) or 0)
+            engagement += sum(int(v or 0) for v in p.get("metrics", {}).values()) if isinstance(p.get("metrics"), dict) else 0
+        sentiment = 50 if pos + neg == 0 else round(50 + 50 * (pos - neg) / (pos + neg), 1)
+        count = len(posts)
+        # Small bounded score; mention counts alone never create a buy signal.
+        score = min(12, count * 2) + min(5, engagement / 20) + max(-8, min(8, (sentiment - 50) * 0.16))
+        summary[sym] = {"mentions_48h": count, "engagement": engagement,
+                        "sentiment": sentiment, "score": round(max(0, min(25, score)), 1)}
     return {"available": bool(combined), "bluesky_count": len(bluesky_items),
-            "reddit_count": len(items), "x_count": len(x_items),
-            "items": combined[:300], "errors": errors,
+            "reddit_count": len(reddit_items), "x_count": len(x_items),
+            "items": combined[:300], "summary": summary, "errors": errors,
             "x_configured": bool(bearer),
-            "note": "Bluesky public search is keyless; Reddit is best-effort; X requires an authorized API bearer token."}
+            "note": "Exact ticker mention and last 48h filter applied. Sentiment is a simple keyword indicator, not an AI fact-check."}
 
 def news_data(symbols):
     feeds = [
