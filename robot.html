@@ -124,7 +124,21 @@ $('buy').onclick=()=>{try{buy($('symbol').value,num($('amount').value),false)}ca
 $('sell').onclick=()=>{try{sell($('symbol').value)}catch(e){alert(e.message)}};
 $('openRows').addEventListener('click',e=>{const b=e.target.closest('[data-sell]');if(b){try{sell(b.dataset.sell)}catch(err){alert(err.message)}}});
 $('reset').onclick=()=>{if(confirm('Sanal hesap, açık pozisyonlar ve geçmiş silinsin mi?')){state={...defaults};prices={};save();configToUI();updateUI();$('start').textContent='▶ Robotu çalıştır'}};
-let intelligence={};
+let intelligence={},futuresLive={};
+let futuresSocket=null;
+function connectFutures(){
+ try{
+  futuresSocket=new WebSocket('wss://fstream.binance.com/ws/!ticker@arr');
+  futuresSocket.onmessage=e=>{try{const arr=JSON.parse(e.data);if(!Array.isArray(arr))return;for(const x of arr){if(x.s&&x.s.endsWith('USDT'))futuresLive[x.s]=x}renderFuturesLive()}catch(err){}};
+  futuresSocket.onclose=()=>setTimeout(connectFutures,12000);
+  futuresSocket.onerror=()=>{try{futuresSocket.close()}catch(e){}};
+ }catch(e){setTimeout(connectFutures,15000)}
+}
+function renderFuturesLive(){
+ const rows=Object.values(futuresLive).sort((a,b)=>num(b.q)-num(a.q)).slice(0,80);
+ if(rows.length)$('futuresRows').innerHTML=rows.map(x=>'<tr><td>'+safe(x.s)+'</td><td class="'+(num(x.P)>=0?'green':'red')+'">'+fmt(x.P,2)+'%</td><td>'+fmt(x.q,0)+'</td><td>—</td><td>'+fmt(x.n,0)+'</td></tr>').join('');
+}
+
 function renderIntel(){
  const a=intelligence.alpha||{}, f=intelligence.futures||{}, s=intelligence.social||{}, n=intelligence.news||{}, m=intelligence.fundamentals||{};
  $('alphaRows').innerHTML=(a.items||[]).length?a.items.slice(0,80).map(x=>'<tr><td>'+safe(x.symbol||x.name||x.pair)+'</td><td>'+fmt(x.price,10)+'</td><td class="'+(num(x.change_24h)>=0?'green':'red')+'">'+fmt(x.change_24h,2)+'%</td><td>'+fmt(x.quote_volume_24h,0)+'</td></tr>').join(''):'<tr><td colspan="4" class="empty">'+safe(a.error||'Alpha verisi henüz alınamadı.')+'</td></tr>';
@@ -139,6 +153,6 @@ async function loadIntel(){
  try{const r=await fetch('./data/intelligence.json?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);intelligence=await r.json();renderIntel()}catch(e){$('intelUpdated').textContent='İstihbarat verisi henüz yayınlanmadı: '+e.message}
 }
 $('intelTabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;document.querySelectorAll('.intelPane').forEach(p=>p.hidden=true);$('intel-'+b.dataset.tab).hidden=false;document.querySelectorAll('#intelTabs button').forEach(x=>x.classList.toggle('primary',x===b))});
-loadIntel();setInterval(loadIntel,60000);
+loadIntel();setInterval(loadIntel,60000);connectFutures();
 configToUI();updateUI();connect();scanTimer=setInterval(scan,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)scan()});
 </script></body></html>
