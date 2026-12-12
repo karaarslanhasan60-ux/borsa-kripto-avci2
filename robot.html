@@ -95,7 +95,7 @@ function volumeX(series){
  if(recent.length<3||prior.length<3)return 0;
  const a=recent.reduce((n,x)=>n+x.dq,0),b=prior.reduce((n,x)=>n+x.dq,0);return b>0?a/b:0;
 }
-function unifiedSignalScore({c1=0,c3=0,buyer=50,volumeX=0,tradeX=0,socialScore=0}={}){
+function unifiedSignalScore({c1=0,c3=0,buyer=50,volumeX=0,tradeX=0,socialScore=0,minScore=65}={}){
  let score=0;
  score+=Math.min(20,Math.max(0,c1)*22);
  score+=Math.min(20,Math.max(0,c3)*10);
@@ -104,14 +104,14 @@ function unifiedSignalScore({c1=0,c3=0,buyer=50,volumeX=0,tradeX=0,socialScore=0
  score+=Math.min(15,Math.max(0,tradeX-1)*8);
  score+=Math.min(10,Math.max(0,socialScore)*0.4);
  score=Math.min(100,score);
- const signal=score>=65&&c1>=0.2&&buyer>=52&&volumeX>=1.4;
+ const signal=score>=num(minScore)&&c1>=0.2&&buyer>=52&&volumeX>=1.4;
  return {score:Math.round(score),signal};
 }
 function getRadar(){
  const out=[];for(const [symbol,p] of Object.entries(prices)){const s=samples[symbol]||[];if(s.length<4)continue;
  const c1=pctChange(s,60000,p.c),c3=pctChange(s,180000,p.c),vx=volumeX(s),buyer=p.buyer;
  const socialScore=num(intelligence.social?.summary?.[symbol]?.score);
- const unified=unifiedSignalScore({c1,c3,buyer,volumeX:vx,socialScore});
+ const unified=unifiedSignalScore({c1,c3,buyer,volumeX:vx,socialScore,minScore:num(state.minSignalScore)||65});
  const score=unified.score;
  const signal=(c1>=0.20&&c3>=0.35&&vx>=num(state.minVolume)&&buyer>=num(state.minBuyer)&&score>=num(state.minSignalScore)&&unified.signal)?'ERKEN HAREKET':(score>=25?'İZLE':'—');
  out.push({symbol,p,c1,c3,vx,buyer,score,signal});
@@ -133,7 +133,7 @@ function scan(){
    }
   }
  }
- $('scanstatus').textContent='Tarama: 10 saniyede bir · '+radar.length+' parite değerlendirildi';updateUI();save();
+ $('scanstatus').textContent='Tarama: '+(state.scanSeconds||10)+' saniyede bir · '+radar.length+' parite değerlendirildi';updateUI();save();
 }
 function connect(){
  try{if(socket)socket.close();socket=new WebSocket('wss://stream.binance.com:9443/ws/!ticker@arr');
@@ -202,7 +202,7 @@ function renderFuturesLive(){
   $('futuresRows').innerHTML=rows.map(x=>{
    const total=num(x.q),change=num(x.P),d=futuresDerivatives[x.s]||{},ratio=d.buyRatio===null||d.buyRatio===undefined?50:d.buyRatio;
    const oiBoost=d.oiChange===null||d.oiChange===undefined?0:Math.max(-2,Math.min(2,d.oiChange));
-   const score=unifiedSignalScore({c1:change/24,c3:change/8,buyer:ratio,volumeX:1+Math.max(0,oiBoost)/2,tradeX:1});
+   const score=unifiedSignalScore({c1:change/24,c3:change/8,buyer:ratio,volumeX:1+Math.max(0,oiBoost)/2,tradeX:1,minScore:num(state.minSignalScore)||65});
    return '<tr><td>'+safe(x.s)+'</td><td class="'+(change>=0?'green':'red')+'">'+fmt(change,2)+'%</td><td>'+fmt(total,0)+'</td><td>'+fmt(x.n,0)+'</td><td>'+fmt(ratio,1)+'%</td><td>'+ (d.funding===undefined?'—':fmt(d.funding,4)+'%')+'</td><td>'+fmt(d.openInterest,2)+'</td><td>'+ (d.oiChange===undefined||d.oiChange===null?'—':fmt(d.oiChange,2)+'%')+'</td><td>'+score.score+'</td></tr>';
   }).join('');
   if(Date.now()-futuresDerivUpdated>55000)loadFuturesDerivatives();
@@ -213,7 +213,7 @@ function renderIntel(){
  const a=intelligence.alpha||{}, f=intelligence.futures||{}, s=intelligence.social||{}, n=intelligence.news||{}, m=intelligence.fundamentals||{};
  $('alphaRows').innerHTML=(a.items||[]).length?a.items.slice(0,80).map(x=>{const m=alphaMomentum[x.token_id]||{};return '<tr><td>'+safe(x.symbol||x.name||x.pair)+'</td><td>'+fmt(m.price||x.price,10)+'</td><td class="'+(num(m.c1)>=0?'green':'red')+'">'+(m.c1===undefined?'—':fmt(m.c1,2)+'%')+'</td><td class="'+(num(m.c5)>=0?'green':'red')+'">'+(m.c5===undefined?'—':fmt(m.c5,2)+'%')+'</td><td class="'+(num(x.change_24h)>=0?'green':'red')+'">'+fmt(x.change_24h,2)+'%</td><td>'+fmt(x.quote_volume_24h,0)+'</td><td>'+(m.buyRatio===undefined?'—':fmt(m.buyRatio,1)+'%')+'</td><td>'+fmt(m.trades,0)+'</td><td>'+fmt(m.volumeX,2)+'x</td><td>'+fmt(m.score,0)+'</td><td class="'+(m.signal?'green':'')+'">'+(m.signal?'ERKEN HAREKET':'İZLE')+'</td></tr>'}).join(''):'<tr><td colspan="11" class="empty">'+safe(a.error||'Alpha verisi henüz alınamadı.')+'</td></tr>';
  const futuresRows=Object.values(futuresLive).sort((a,b)=>num(b.q)-num(a.q)).slice(0,80);
- $('futuresRows').innerHTML=futuresRows.length?futuresRows.map(x=>{const old=futuresSamples[x.s]||{};const buy=num(x.Q),total=num(x.q),ratio=total>0?buy/total*100:50;const change=num(x.P);const score=unifiedSignalScore({c1:change/24,c3:change/8,buyer:ratio,volumeX:1,tradeX:1});return '<tr><td>'+safe(x.s)+'</td><td class="'+(change>=0?'green':'red')+'">'+fmt(change,2)+'%</td><td>'+fmt(total,0)+'</td><td>—</td><td>'+fmt(x.n,0)+'</td><td>'+fmt(ratio,1)+'%</td><td>'+score.score+'</td></tr>'}).join(''):'<tr><td colspan="7" class="empty">Futures canlı WebSocket verisi bekleniyor.</td></tr>';
+ $('futuresRows').innerHTML=futuresRows.length?futuresRows.map(x=>{const old=futuresSamples[x.s]||{};const buy=num(x.Q),total=num(x.q),ratio=total>0?buy/total*100:50;const change=num(x.P);const score=unifiedSignalScore({c1:change/24,c3:change/8,buyer:ratio,volumeX:1,tradeX:1,minScore:num(state.minSignalScore)||65});return '<tr><td>'+safe(x.s)+'</td><td class="'+(change>=0?'green':'red')+'">'+fmt(change,2)+'%</td><td>'+fmt(total,0)+'</td><td>—</td><td>'+fmt(x.n,0)+'</td><td>'+fmt(ratio,1)+'%</td><td>'+score.score+'</td></tr>'}).join(''):'<tr><td colspan="7" class="empty">Futures canlı WebSocket verisi bekleniyor.</td></tr>';
  const posts=s.items||[];const socialSummary=s.summary||{};const socialTop=Object.entries(socialSummary).sort((a,b)=>num(b[1].score)-num(a[1].score)).slice(0,12);$('socialRows').innerHTML=(socialTop.length?'<div class="tablewrap"><table><thead><tr><th>Coin</th><th>48s gönderi</th><th>Etkileşim</th><th>Duygu</th><th>Sosyal puan</th></tr></thead><tbody>'+socialTop.map(([sym,v])=>'<tr><td>'+safe(sym)+'</td><td>'+fmt(v.mentions_48h,0)+'</td><td>'+fmt(v.engagement,0)+'</td><td>'+fmt(v.sentiment,0)+'/100</td><td>'+fmt(v.score,1)+'/25</td></tr>').join('')+'</tbody></table></div>':'')+(posts.length?posts.slice(0,45).map(x=>'<div style="padding:10px;border-bottom:1px solid var(--line)"><b>'+safe(x.network)+' · '+safe(x.symbol)+'</b><div>'+safe(x.title||'')+'</div><small>'+safe(x.created_at||x.created_utc||'')+' · '+safe(x.source||'')+'</small>'+(x.url?'<div><a href="'+safe(x.url)+'" target="_blank" rel="noopener">Gönderiyi aç</a></div>':'')+'</div>').join(''):'<div class="empty">Şu anda eşleşen sosyal gönderi yok. '+safe((s.errors||[]).join(' '))+'</div>');
  const headlines=n.items||[];$('newsRows').innerHTML=headlines.length?headlines.slice(0,70).map(x=>'<div style="padding:10px;border-bottom:1px solid var(--line)"><b>'+safe(x.title)+'</b><div class="notice">'+safe(x.description||'')+'</div><small>'+safe(x.source||'')+' · '+safe(x.published||'')+' · '+safe((x.symbols||[]).join(', '))+'</small>'+(x.url?'<div><a href="'+safe(x.url)+'" target="_blank" rel="noopener">Haberi aç</a></div>':'')+'</div>').join(''):'<div class="empty">Haber akışı şu anda alınamadı.</div>';
  const combinedFund=(m.items||[]).map(x=>({...x,market:'SPOT'})).concat((a.items||[]).map(x=>({symbol:x.symbol,name:x.name,market:'ALPHA',market_cap:x.market_cap,circulating_supply:x.circulating_supply,max_supply:x.total_supply,fdv:x.fdv})));
@@ -260,7 +260,7 @@ async function scanAlphaMomentum(){
      const tradeX=baseTrades.length&&baseTrades.reduce((a,b)=>a+b,0)>0?currentTrades/(baseTrades.reduce((a,b)=>a+b,0)/baseTrades.length):0;
      const buyRatio=currentVol>0?buyQuote/currentVol*100:50;
      const socialScore=num(intelligence.social?.summary?.[x.symbol+'USDT']?.score);
-     const unified=unifiedSignalScore({c1,c3:c5,buyer:buyRatio,volumeX,tradeX,socialScore});
+     const unified=unifiedSignalScore({c1,c3:c5,buyer:buyRatio,volumeX,tradeX,socialScore,minScore:num(state.minSignalScore)||65});
      return {id:x.token_id||symbol,data:{price:closes[closes.length-1],c1,c5,buyRatio,trades:currentTrades,volumeX,tradeX,score:unified.score,signal:unified.signal,updated:Date.now()}};
     }catch(e){return {error:true}}
    }));
