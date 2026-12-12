@@ -1,39 +1,116 @@
 <!doctype html>
-<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f7fb"><title>Kripto Robotu · Paper Trading</title>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f5f7fb"><title>Kripto Robotu · Canlı Paper Trading</title>
 <style>
-:root{--bg:#f5f7fb;--card:#fff;--ink:#182235;--muted:#68758a;--line:#e4e9f1;--blue:#2458d3;--green:#07865e;--red:#c93636}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px Arial,sans-serif}header{background:#fff;border-bottom:1px solid var(--line);padding:16px;position:sticky;top:0;z-index:2}.wrap{max-width:1050px;margin:auto;padding:14px}.head{max-width:1050px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:10px}.brand{font-weight:900;font-size:19px}.sub,.muted,small{color:var(--muted)}.sub{font-size:12px;margin-top:5px}.pill{font-size:11px;border-radius:20px;padding:7px 10px;background:#fff0d6;color:#865600;font-weight:700}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.card,.panel{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:14px;margin-bottom:12px}.card small{font-size:11px}.value{font-size:21px;font-weight:800;margin-top:8px}.panel h2{font-size:15px;margin:0 0 12px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}button,input,select{font:inherit;border-radius:9px;padding:11px;border:1px solid var(--line)}button{font-weight:700;background:#edf2ff;color:var(--blue);cursor:pointer}button.primary{background:var(--blue);color:white;border-color:var(--blue)}button.stop{background:#fff0f0;color:var(--red)}button:disabled{opacity:.45}input{min-width:130px;flex:1}.notice{font-size:12px;line-height:1.55;color:var(--muted)}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:12px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted)}.green{color:var(--green)}.red{color:var(--red)}.empty{text-align:center;padding:22px;color:var(--muted)}.footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
-@media(max-width:650px){.cards{grid-template-columns:repeat(2,1fr)}.value{font-size:18px}.wrap{padding:10px}.brand{font-size:17px}}
+:root{--bg:#f5f7fb;--card:#fff;--ink:#182235;--muted:#68758a;--line:#e4e9f1;--blue:#2458d3;--green:#07865e;--red:#c93636;--amber:#946200}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px Arial,sans-serif}header{background:#fff;border-bottom:1px solid var(--line);padding:14px 16px;position:sticky;top:0;z-index:2}.wrap{max-width:1050px;margin:auto;padding:14px}.head{max-width:1050px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:10px}.brand{font-weight:900;font-size:19px}.sub,.muted,small{color:var(--muted)}.sub{font-size:12px;margin-top:5px}.pill{font-size:11px;border-radius:20px;padding:7px 10px;background:#fff0d6;color:#865600;font-weight:700;white-space:nowrap}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.card,.panel{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:14px;margin-bottom:12px}.card small{font-size:11px}.value{font-size:21px;font-weight:800;margin-top:8px}.panel h2{font-size:15px;margin:0 0 12px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}button,input,select{font:inherit;border-radius:9px;padding:11px;border:1px solid var(--line)}button{font-weight:700;background:#edf2ff;color:var(--blue);cursor:pointer}button.primary{background:var(--blue);color:white;border-color:var(--blue)}button.stop{background:#fff0f0;color:var(--red)}button:disabled{opacity:.45}input{min-width:100px;flex:1}.notice{font-size:12px;line-height:1.55;color:var(--muted)}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:12px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted)}.green{color:var(--green)}.red{color:var(--red)}.empty{text-align:center;padding:22px;color:var(--muted)}.footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}.settings{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.settings label{font-size:11px;color:var(--muted)}.settings input{width:100%;margin-top:5px}.statusline{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#aaa;margin-right:5px}.dot.on{background:#0a9b68}
+@media(max-width:650px){.cards{grid-template-columns:repeat(2,1fr)}.value{font-size:18px}.wrap{padding:10px}.brand{font-size:17px}.settings{grid-template-columns:repeat(2,1fr)}}
 </style></head><body>
-<header><div class="head"><div><div class="brand">🤖 KRİPTO ROBOTU</div><div class="sub">Binance tarama · Sanal alım satım</div></div><span id="connection" class="pill">Motor bağlantısı bekleniyor</span></div></header>
+<header><div class="head"><div><div class="brand">🤖 KRİPTO ROBOTU</div><div class="sub">Binance Spot canlı radar · Sanal alım satım</div></div><span id="connection" class="pill">Binance bağlantısı kuruluyor</span></div></header>
 <main class="wrap">
 <section class="cards">
-<div class="card"><small>Sanal toplam bakiye</small><div class="value" id="balance">—</div></div>
-<div class="card"><small>Gerçekleşen kâr / zarar</small><div class="value" id="pnl">—</div></div>
-<div class="card"><small>Açık pozisyon</small><div class="value" id="positions">—</div></div>
+<div class="card"><small>Sanal toplam bakiye</small><div class="value" id="balance">10.000 USDT</div></div>
+<div class="card"><small>Gerçekleşen kâr / zarar</small><div class="value" id="pnl">0,00 USDT</div></div>
+<div class="card"><small>Açık pozisyon</small><div class="value" id="positions">0</div></div>
 <div class="card"><small>Son tarama</small><div class="value" id="lastscan">—</div></div>
 </section>
-<section class="panel"><h2>Robot kontrolü</h2><div class="row"><input id="capital" type="number" min="10" step="10" placeholder="Sanal sermaye (USDT)"><button id="setCapital">Sermayeyi ayarla</button><button class="primary" id="start">▶ Robotu çalıştır</button><button class="stop" id="stop">■ Durdur</button></div><p class="notice">Bu panel yalnızca sanal işlemler içindir. Gerçek Binance emirleri kapalıdır. Motor bağlanmadan başlatma ve alım-satım komutları çalışmaz.</p></section>
+<section class="panel"><h2>Robot kontrolü</h2><div class="row"><button class="primary" id="start">▶ Robotu çalıştır</button><button class="stop" id="stop">■ Durdur</button><button id="reset">Sanal hesabı sıfırla</button></div><div class="statusline"><span><i id="wsdot" class="dot"></i><span id="wsstatus">WebSocket bekleniyor</span></span><span id="scanstatus">Tarama: 10 saniyede bir</span></div><p class="notice">Robot yalnızca sanal işlem yapar. Gerçek Binance emri göndermez. Canlı tarama, bu sayfa açık ve internet bağlantısı aktifken çalışır.</p></section>
+<section class="panel"><h2>Sanal hesap ayarları</h2><div class="settings">
+<label>Sanal sermaye (USDT)<input id="capital" type="number" min="100" step="100" value="10000"></label>
+<label>İşlem başına tutar (USDT)<input id="tradeSize" type="number" min="10" step="10" value="200"></label>
+<label>Kâr al (%)<input id="takeProfit" type="number" min="0.5" step="0.5" value="5"></label>
+<label>Zarar durdur (%)<input id="stopLoss" type="number" min="0.5" step="0.5" value="3"></label>
+<label>Min. hacim çarpanı<input id="minVolume" type="number" min="1" step="0.1" value="1.5"></label>
+<label>Min. alıcı baskısı (%)<input id="minBuyer" type="number" min="50" max="100" step="1" value="52"></label>
+</div><div class="row" style="margin-top:10px"><button id="saveSettings">Ayarları kaydet</button></div></section>
 <section class="panel"><h2>Manuel sanal işlem</h2><div class="row"><input id="symbol" placeholder="Coin (ör. BTCUSDT)"><input id="amount" type="number" min="1" step="1" placeholder="Tutar (USDT)"><button id="buy" class="primary">Sanal al</button><button id="sell" class="stop">Sanal sat</button></div></section>
-<section class="panel"><h2>Açık pozisyonlar</h2><div class="tablewrap"><table><thead><tr><th>Coin</th><th>Giriş</th><th>Son fiyat</th><th>Miktar</th><th>K/Z</th></tr></thead><tbody id="openRows"><tr><td colspan="5" class="empty">Motor bağlantısı bekleniyor.</td></tr></tbody></table></div></section>
-<section class="panel"><h2>Erken hareket radarı</h2><div class="tablewrap"><table><thead><tr><th>Coin</th><th>Piyasa</th><th>Fiyat</th><th>1 dk</th><th>3 dk</th><th>Hacim çarpanı</th><th>Alıcı baskısı</th><th>Maks. arz</th></tr></thead><tbody id="radarRows"><tr><td colspan="8" class="empty">Canlı tarama verisi henüz alınmadı.</td></tr></tbody></table></div></section>
-<section class="panel"><h2>İşlem geçmişi</h2><div class="tablewrap"><table><thead><tr><th>Zaman</th><th>Coin</th><th>İşlem</th><th>Tutar</th><th>Fiyat</th><th>Sonuç</th></tr></thead><tbody id="historyRows"><tr><td colspan="6" class="empty">Henüz işlem verisi yok.</td></tr></tbody></table></div></section>
-<section class="panel"><h2>Motor bağlantı ayarı</h2><div class="row"><input id="apiBase" placeholder="Bulut motoru adresi (https://...)" autocomplete="url"><button id="saveApi">Adresi kaydet</button><button id="testApi">Bağlantıyı test et</button></div><p class="notice">Bu sayfa mevcut Piyasa Radarı dosyasından ayrıdır; mevcut index.html değiştirilmemiştir. Bulut motoru adresi henüz bağlanmadığı için bu sürüm kontrol panelidir, robotun çalıştığını iddia etmez.</p></section>
-<div class="footer">PAPER TRADING · GERÇEK EMİR KAPALI</div></main>
+<section class="panel"><h2>Açık pozisyonlar</h2><div class="tablewrap"><table><thead><tr><th>Coin</th><th>Giriş</th><th>Son fiyat</th><th>Tutar</th><th>K/Z</th><th>İşlem</th></tr></thead><tbody id="openRows"><tr><td colspan="6" class="empty">Henüz pozisyon yok.</td></tr></tbody></table></div></section>
+<section class="panel"><h2>10 saniyelik erken hareket radarı</h2><div class="tablewrap"><table><thead><tr><th>Coin</th><th>Fiyat</th><th>1 dk</th><th>3 dk</th><th>Hacim çarpanı*</th><th>Alıcı baskısı**</th><th>Sinyal</th></tr></thead><tbody id="radarRows"><tr><td colspan="7" class="empty">Binance verisi bekleniyor.</td></tr></tbody></table></div><p class="notice">* Hacim çarpanı, 24 saatlik kümülatif hacim değişiminden türetilen yaklaşık kısa dönem ölçümüdür; kesin emir akışı değildir. ** Alıcı baskısı Binance 24 saatlik alıcı hacminden hesaplanır; 1 dakikalık alıcı/satıcı oranı değildir. Arz ve piyasa değeri verisi bu sürümde doğrulanmadığından sinyal filtresine dahil değildir. Binance Alpha henüz bu motora bağlı değildir.</p></section>
+<section class="panel"><h2>İşlem geçmişi</h2><div class="tablewrap"><table><thead><tr><th>Zaman</th><th>Coin</th><th>İşlem</th><th>Tutar</th><th>Fiyat</th><th>Sonuç</th></tr></thead><tbody id="historyRows"><tr><td colspan="6" class="empty">Henüz işlem yok.</td></tr></tbody></table></div></section>
+<section class="panel"><h2>Veri ve kayıt bilgisi</h2><p class="notice">Canlı fiyatlar Binance halka açık WebSocket akışından alınır; API anahtarı gerekmez. Sanal bakiye, pozisyonlar ve geçmiş bu telefonun tarayıcı hafızasında (localStorage) saklanır. Site verileri silinirse kayıtlar kaybolabilir; başka cihazla otomatik eşitlenmez. GitHub Actions beş dakikada bir piyasa yedek görüntüsü üretir; bu, telefonun sanal işlem kayıtlarını GitHub'a yüklemez.</p></section>
+<div class="footer">PAPER TRADING · GERÇEK EMİR KAPALI · YALNIZCA BINANCE SPOT</div></main>
 <script>
-const $=id=>document.getElementById(id);let api=localStorage.getItem('robot_api_base')||'';
-$('apiBase').value=api;
-function setStatus(s,ok=false){$('connection').textContent=s;$('connection').style.background=ok?'#e4f7ef':'#fff0d6';$('connection').style.color=ok?'#08734f':'#865600'}
-async function call(path,method='GET',body){if(!api)throw Error('Bulut motoru adresi henüz ayarlanmadı.');const r=await fetch(api.replace(/\/$/,'')+path,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});if(!r.ok)throw Error('Motor HTTP '+r.status);return r.json()}
-function money(v){return Number.isFinite(Number(v))?'$'+Number(v).toLocaleString('en-US',{maximumFractionDigits:2}):'—'}
-function rows(id,data,cols,empty){const el=$(id);if(!Array.isArray(data)||!data.length){el.innerHTML='<tr><td colspan="'+cols+'" class="empty">'+empty+'</td></tr>';return}el.innerHTML=data.map(x=>'<tr>'+x.map(v=>'<td>'+String(v??'—').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</td>').join('')+'</tr>').join('')}
-async function refresh(){try{const d=await call('/api/status');setStatus('Motor bağlı',true);$('balance').textContent=money(d.balance??d.portfolio?.balance);$('pnl').textContent=money(d.realized_pnl??d.portfolio?.realized_pnl);$('positions').textContent=d.open_positions?.length??d.positions_count??0;$('lastscan').textContent=d.last_scan?new Date(d.last_scan).toLocaleTimeString('tr-TR'):'—';rows('openRows',(d.open_positions||[]).map(p=>[p.symbol,p.entry_price,p.last_price,p.quantity,p.pnl]),5,'Açık pozisyon yok.');rows('radarRows',(d.radar||[]).map(c=>[c.symbol,c.market,c.price,c.change_1m,c.change_3m,c.volume_x,c.buyer_pressure,c.max_supply]),8,'Henüz sinyal yok.');rows('historyRows',(d.history||[]).map(t=>[t.time,t.symbol,t.side,t.amount,t.price,t.pnl]),6,'Henüz işlem yok.')}catch(e){setStatus('Motor bağlı değil');}}
-$('saveApi').onclick=()=>{api=$('apiBase').value.trim().replace(/\/$/,'');localStorage.setItem('robot_api_base',api);setStatus('Adres kaydedildi · test gerekli')};
-$('testApi').onclick=async()=>{try{await refresh();alert('Motor yanıt verdi.')}catch(e){alert(e.message)}};
-$('start').onclick=async()=>{try{await call('/api/start','POST',{});await refresh()}catch(e){alert(e.message)}};
-$('stop').onclick=async()=>{try{await call('/api/stop','POST',{});await refresh()}catch(e){alert(e.message)}};
-$('setCapital').onclick=async()=>{try{await call('/api/capital','POST',{capital:Number($('capital').value)});await refresh()}catch(e){alert(e.message)}};
-$('buy').onclick=async()=>{try{await call('/api/buy','POST',{symbol:$('symbol').value.trim().toUpperCase(),amount:Number($('amount').value)});await refresh()}catch(e){alert(e.message)}};
-$('sell').onclick=async()=>{try{await call('/api/sell','POST',{symbol:$('symbol').value.trim().toUpperCase(),amount:Number($('amount').value)});await refresh()}catch(e){alert(e.message)}};
-if(api)refresh();setInterval(()=>{if(api)refresh()},10000);
+const $=id=>document.getElementById(id);
+const KEY='kripto_robot_paper_v2';
+const defaults={capital:10000,cash:10000,realized:0,positions:[],history:[],running:false,tradeSize:200,takeProfit:5,stopLoss:3,minVolume:1.5,minBuyer:52};
+let state=loadState(),prices={},samples={},lastTickers={},socket=null,scanTimer=null,lastScan=0,wsRetry=0;
+function loadState(){try{return Object.assign({},defaults,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return {...defaults}}}
+function save(){localStorage.setItem(KEY,JSON.stringify(state))}
+function num(v){return Number(v)||0}
+function fmt(v,d=4){return num(v).toLocaleString('tr-TR',{minimumFractionDigits:0,maximumFractionDigits:d})}
+function money(v){return fmt(v,2)+' USDT'}
+function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function setStatus(s,ok){$('connection').textContent=s;$('connection').style.background=ok?'#e4f7ef':'#fff0d6';$('connection').style.color=ok?'#08734f':'#865600';$('wsdot').className='dot'+(ok?' on':'');$('wsstatus').textContent=ok?'Binance canlı akış bağlı':'WebSocket bağlantısı bekleniyor'}
+function configToUI(){['capital','tradeSize','takeProfit','stopLoss','minVolume','minBuyer'].forEach(k=>$(k).value=state[k])}
+function updateUI(){
+ const equity=state.cash+state.positions.reduce((a,p)=>a+p.amount*(num(prices[p.symbol]?.c)||p.entry)/p.entry,0);
+ $('balance').textContent=money(equity);$('pnl').textContent=money(state.realized);$('pnl').className='value '+(state.realized>=0?'green':'red');$('positions').textContent=state.positions.length;$('lastscan').textContent=lastScan?new Date(lastScan).toLocaleTimeString('tr-TR'):'—';
+ $('openRows').innerHTML=state.positions.length?state.positions.map(p=>{const price=num(prices[p.symbol]?.c)||p.entry, pnl=p.amount*(price/p.entry-1);return '<tr><td>'+safe(p.symbol)+'</td><td>'+fmt(p.entry,8)+'</td><td>'+fmt(price,8)+'</td><td>'+money(p.amount)+'</td><td class="'+(pnl>=0?'green':'red')+'">'+money(pnl)+'</td><td><button data-sell="'+safe(p.symbol)+'" class="stop">Sat</button></td></tr>'}).join(''):'<tr><td colspan="6" class="empty">Açık pozisyon yok.</td></tr>';
+ $('historyRows').innerHTML=state.history.length?state.history.slice(0,60).map(t=>'<tr><td>'+safe(t.time)+'</td><td>'+safe(t.symbol)+'</td><td>'+safe(t.side)+'</td><td>'+money(t.amount)+'</td><td>'+fmt(t.price,8)+'</td><td class="'+(num(t.pnl)>=0?'green':'red')+'">'+(t.pnl===null?'—':money(t.pnl))+'</td></tr>').join(''):'<tr><td colspan="6" class="empty">Henüz işlem yok.</td></tr>';
+}
+function logTrade(symbol,side,amount,price,pnl){state.history.unshift({time:new Date().toLocaleString('tr-TR'),symbol,side,amount,price,pnl});state.history=state.history.slice(0,200)}
+function buy(symbol,amount,automatic=false){
+ symbol=String(symbol||'').toUpperCase().trim();const price=num(prices[symbol]?.c);
+ if(!/^[A-Z0-9]{3,20}USDT$/.test(symbol))throw Error('Geçerli USDT paritesi girin.');
+ if(!price)throw Error('Coin fiyatı henüz canlı akıştan alınmadı.');
+ if(state.positions.some(p=>p.symbol===symbol))throw Error('Bu coinde zaten açık pozisyon var.');
+ if(amount<=0||amount>state.cash)throw Error('Tutar yetersiz veya sanal bakiyeyi aşıyor.');
+ state.cash-=amount;state.positions.push({symbol,entry:price,amount,qty:amount/price,opened:Date.now(),auto:automatic});logTrade(symbol,automatic?'OTOMATİK AL':'MANUEL AL',amount,price,null);save();updateUI();
+}
+function sell(symbol){
+ const i=state.positions.findIndex(p=>p.symbol===String(symbol).toUpperCase());if(i<0)throw Error('Açık pozisyon bulunamadı.');
+ const p=state.positions[i],price=num(prices[p.symbol]?.c);if(!price)throw Error('Canlı fiyat henüz yok.');
+ const value=p.qty*price,pnl=value-p.amount;state.cash+=value;state.realized+=pnl;state.positions.splice(i,1);logTrade(p.symbol,'SANAL SAT',value,price,pnl);save();updateUI();
+}
+function processTickers(arr){
+ const now=Date.now();
+ for(const t of arr){if(!t.s||!t.s.endsWith('USDT'))continue;const symbol=t.s,price=num(t.c),q=num(t.q),buyQ=num(t.Q),allQ=num(t.q);if(!price)continue;
+  prices[symbol]={c:price,q,buyer:allQ?buyQ/allQ*100:50,p24:num(t.P),quoteVol:q};
+  if(!samples[symbol])samples[symbol]=[];
+  const s=samples[symbol],prev=s[s.length-1];s.push({t:now,p:price,q});while(s.length&&now-s[0].t>240000)s.shift();
+  if(prev&&now-prev.t>=8000){const delta=Math.max(0,q-prev.q);s[s.length-1].dq=delta;}
+  lastTickers[symbol]=t;
+ }
+}
+function pctChange(series,seconds,price){const target=Date.now()-seconds*1000;let old=null;for(const x of series){if(x.t<=target)old=x;else break}return old&&old.p?(price/old.p-1)*100:0}
+function volumeX(series){
+ const now=Date.now(),recent=series.filter(x=>x.t>now-60000&&x.dq!==undefined),prior=series.filter(x=>x.t>now-120000&&x.t<=now-60000&&x.dq!==undefined);
+ if(recent.length<3||prior.length<3)return 0;
+ const a=recent.reduce((n,x)=>n+x.dq,0),b=prior.reduce((n,x)=>n+x.dq,0);return b>0?a/b:0;
+}
+function getRadar(){
+ const out=[];for(const [symbol,p] of Object.entries(prices)){const s=samples[symbol]||[];if(s.length<4)continue;
+ const c1=pctChange(s,60000,p.c),c3=pctChange(s,180000,p.c),vx=volumeX(s),buyer=p.buyer;
+ let score=0;if(c1>0)score+=Math.min(25,c1*30);if(c3>0)score+=Math.min(25,c3*15);if(vx>1)score+=Math.min(30,(vx-1)*15);if(buyer>50)score+=Math.min(20,(buyer-50)*1.5);
+ const signal=(c1>=0.20&&c3>=0.35&&vx>=num(state.minVolume)&&buyer>=num(state.minBuyer))?'ERKEN HAREKET':(score>=25?'İZLE':'—');
+ out.push({symbol,p,c1,c3,vx,buyer,score,signal});
+ }
+ return out.sort((a,b)=>b.score-a.score).slice(0,80)
+}
+function scan(){
+ lastScan=Date.now();const radar=getRadar();
+ $('radarRows').innerHTML=radar.length?radar.slice(0,35).map(x=>'<tr><td>'+safe(x.symbol)+'</td><td>'+fmt(x.p.c,8)+'</td><td class="'+(x.c1>=0?'green':'red')+'">'+fmt(x.c1,2)+'%</td><td class="'+(x.c3>=0?'green':'red')+'">'+fmt(x.c3,2)+'%</td><td>'+fmt(x.vx,2)+'x</td><td>'+fmt(x.buyer,1)+'%</td><td class="'+(x.signal==='ERKEN HAREKET'?'green':'')+'">'+x.signal+'</td></tr>').join(''):'<tr><td colspan="7" class="empty">Kısa dönem veri birikiyor; birkaç dakika bekleyin.</td></tr>';
+ if(state.running){
+  for(const p of [...state.positions]){const price=num(prices[p.symbol]?.c);if(!price)continue;const change=(price/p.entry-1)*100;if(change>=num(state.takeProfit)||change<=-num(state.stopLoss)){try{sell(p.symbol)}catch(e){}}}
+  const already=new Set(state.positions.map(p=>p.symbol));
+  const candidate=radar.find(x=>x.signal==='ERKEN HAREKET'&&!already.has(x.symbol));
+  if(candidate&&state.positions.length<5&&state.cash>=num(state.tradeSize)){try{buy(candidate.symbol,Math.min(num(state.tradeSize),state.cash),true)}catch(e){}}
+ }
+ $('scanstatus').textContent='Tarama: 10 saniyede bir · '+radar.length+' parite değerlendirildi';updateUI();save();
+}
+function connect(){
+ try{if(socket)socket.close();socket=new WebSocket('wss://stream.binance.com:9443/ws/!ticker@arr');
+ socket.onopen=()=>{wsRetry=0;setStatus('Binance Spot canlı',true)};
+ socket.onmessage=e=>{try{const data=JSON.parse(e.data);if(Array.isArray(data))processTickers(data);else processTickers([data])}catch(err){}};
+ socket.onerror=()=>setStatus('Binance bağlantı hatası',false);
+ socket.onclose=()=>{setStatus('Bağlantı kesildi · yeniden deneniyor',false);setTimeout(connect,Math.min(30000,2000*Math.pow(2,Math.min(wsRetry++,4))))};
+ }catch(e){setStatus('WebSocket başlatılamadı',false);setTimeout(connect,10000)}
+}
+$('start').onclick=()=>{state.running=true;save();scan();$('start').textContent='✓ Robot çalışıyor';};
+$('stop').onclick=()=>{state.running=false;save();$('start').textContent='▶ Robotu çalıştır';};
+$('saveSettings').onclick=()=>{['capital','tradeSize','takeProfit','stopLoss','minVolume','minBuyer'].forEach(k=>state[k]=num($(k).value));if(state.positions.length===0){state.cash=state.capital}else if(state.capital<state.cash){alert('Açık pozisyon varken başlangıç sermayesi değiştirilemez.');return}save();updateUI();alert('Ayarlar kaydedildi.')};
+$('buy').onclick=()=>{try{buy($('symbol').value,num($('amount').value),false)}catch(e){alert(e.message)}};
+$('sell').onclick=()=>{try{sell($('symbol').value)}catch(e){alert(e.message)}};
+$('openRows').addEventListener('click',e=>{const b=e.target.closest('[data-sell]');if(b){try{sell(b.dataset.sell)}catch(err){alert(err.message)}}});
+$('reset').onclick=()=>{if(confirm('Sanal hesap, açık pozisyonlar ve geçmiş silinsin mi?')){state={...defaults};prices={};save();configToUI();updateUI();$('start').textContent='▶ Robotu çalıştır'}};
+configToUI();updateUI();connect();scanTimer=setInterval(scan,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)scan()});
 </script></body></html>
