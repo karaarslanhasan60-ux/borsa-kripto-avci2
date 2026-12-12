@@ -34,6 +34,21 @@ jobs:
         run: |
           python engine/robot_engine.py
           python engine/intelligence_engine.py
+      - name: Validate intelligence snapshot
+        run: |
+          python - <<'PY'
+          import json
+          with open("data/intelligence.json", encoding="utf-8") as f:
+              d = json.load(f)
+          assert d.get("alpha", {}).get("count", 0) > 0, "Alpha list is empty"
+          assert d.get("news", {}).get("count", 0) > 0, "News feed is empty"
+          assert isinstance(d.get("social", {}).get("items", []), list), "Social payload invalid"
+          assert "updated_at" in d, "Snapshot timestamp missing"
+          print("Validated:", "Alpha", d["alpha"]["count"],
+                "News", d["news"]["count"],
+                "Social", len(d["social"].get("items", [])),
+                "Social sources", d["sources"].get("social"))
+          PY
       - name: Check dashboard JavaScript syntax
         run: |
           python -c "from pathlib import Path; import re; s=Path('robot.html').read_text(encoding='utf-8'); scripts=re.findall(r'<script>(.*?)</script>', s, re.S); assert scripts, 'No inline script found'; Path('/tmp/robot.js').write_text(scripts[-1], encoding='utf-8')"
