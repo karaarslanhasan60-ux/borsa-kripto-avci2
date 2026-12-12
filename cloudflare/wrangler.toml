@@ -1,0 +1,10 @@
+name = "piyasa-radari-motor"
+main = "worker.js"
+compatibility_date = "2026-12-12"
+
+[triggers]
+crons = ["* * * * *"]
+
+[[kv_namespaces]]
+binding = "RADAR_KV"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
