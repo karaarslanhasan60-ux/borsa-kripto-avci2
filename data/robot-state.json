@@ -1,189 +1,195 @@
 {
   "engine": "GITHUB_ACTIONS_BACKUP",
   "market": "BINANCE_SPOT",
-  "updated_at": "2026-12-27T22:55:08+00:00",
+  "updated_at": "2026-12-28T02:37:44+00:00",
   "note": "Backup snapshot only. Live 10-second radar runs in the open browser using Binance WebSocket.",
-  "spot_pairs_available": 492,
+  "spot_pairs_available": 507,
   "top_volume": [
     {
       "symbol": "BTCUSDT",
-      "price": 49544.59,
-      "change_24h": 0.568,
-      "quote_volume": 683800977.3109428
+      "price": 48653.73,
+      "change_24h": -1.063,
+      "quote_volume": 862032447.6417773
     },
     {
       "symbol": "USDCUSDT",
-      "price": 1.0005,
-      "change_24h": -0.015,
-      "quote_volume": 590887262.83941
+      "price": 1.00056,
+      "change_24h": -0.013,
+      "quote_volume": 803887553.25665
     },
     {
       "symbol": "ETHUSDT",
-      "price": 1585.89,
-      "change_24h": 0.636,
-      "quote_volume": 293454780.200244
+      "price": 1561.19,
+      "change_24h": -0.964,
+      "quote_volume": 343135263.969294
     },
     {
       "symbol": "SOLUSDT",
-      "price": 60.07,
-      "change_24h": 0.25,
-      "quote_volume": 86758703.13097
+      "price": 59.34,
+      "change_24h": -0.436,
+      "quote_volume": 98889710.39794
     },
     {
       "symbol": "ZECUSDT",
-      "price": 803.5,
-      "change_24h": -0.062,
-      "quote_volume": 74094088.1488
+      "price": 789.2,
+      "change_24h": -1.449,
+      "quote_volume": 82162920.9762
     },
     {
       "symbol": "USD1USDT",
-      "price": 0.99964,
-      "change_24h": -0.015,
-      "quote_volume": 43743029.86923
+      "price": 0.99951,
+      "change_24h": -0.024,
+      "quote_volume": 52944351.01887
     },
     {
       "symbol": "XRPUSDT",
-      "price": 0.7962,
-      "change_24h": -0.921,
-      "quote_volume": 36315222.164
+      "price": 0.7832,
+      "change_24h": -1.965,
+      "quote_volume": 44141392.96151
     },
     {
       "symbol": "BNBUSDT",
-      "price": 466.2,
-      "change_24h": 0.064,
-      "quote_volume": 25362513.1508
+      "price": 461.2,
+      "change_24h": -0.924,
+      "quote_volume": 28700281.7781
     },
     {
       "symbol": "NEARUSDT",
-      "price": 2.197,
-      "change_24h": -2.051,
-      "quote_volume": 20979636.5438
+      "price": 2.201,
+      "change_24h": -1.123,
+      "quote_volume": 22511207.3078
     },
     {
       "symbol": "STRKUSDT",
-      "price": 0.05977,
-      "change_24h": -1.532,
-      "quote_volume": 19753517.1374708
-    },
-    {
-      "symbol": "ENAUSDT",
-      "price": 0.1271,
-      "change_24h": -1.777,
-      "quote_volume": 17588531.050432
-    },
-    {
-      "symbol": "UNIUSDT",
-      "price": 4.558,
-      "change_24h": 0.841,
-      "quote_volume": 17072335.3769
-    },
-    {
-      "symbol": "TAOUSDT",
-      "price": 181.8,
-      "change_24h": -2.572,
-      "quote_volume": 15430665.79567
-    },
-    {
-      "symbol": "DOGEUSDT",
-      "price": 0.04832,
-      "change_24h": -0.943,
-      "quote_volume": 14881260.49453
-    },
-    {
-      "symbol": "PUMPUSDT",
-      "price": 0.003391,
-      "change_24h": 8.581,
-      "quote_volume": 13909126.260501
+      "price": 0.05802,
+      "change_24h": -5.056,
+      "quote_volume": 21397653.0963203
     },
     {
       "symbol": "UUSDT",
-      "price": 1.00063,
-      "change_24h": -0.015,
-      "quote_volume": 13744601.68093
+      "price": 1.00046,
+      "change_24h": -0.014,
+      "quote_volume": 18763025.62261
     },
     {
-      "symbol": "HOMEUSDT",
-      "price": 0.00919,
-      "change_24h": 18.123,
-      "quote_volume": 10267054.31845
+      "symbol": "ENAUSDT",
+      "price": 0.1243,
+      "change_24h": -2.433,
+      "quote_volume": 18512789.355059
     },
     {
-      "symbol": "RLUSDUSDT",
-      "price": 1.0005,
-      "change_24h": -0.03,
-      "quote_volume": 10045966.8837
+      "symbol": "DOGEUSDT",
+      "price": 0.04766,
+      "change_24h": -1.345,
+      "quote_volume": 18312367.19366
     },
     {
-      "symbol": "SAHARAUSDT",
-      "price": 0.0044,
-      "change_24h": 11.111,
-      "quote_volume": 10038404.51295
+      "symbol": "UNIUSDT",
+      "price": 4.52,
+      "change_24h": 0.422,
+      "quote_volume": 17550969.83216
     },
     {
-      "symbol": "HYPEUSDT",
-      "price": 69.45,
-      "change_24h": 0.086,
-      "quote_volume": 9991747.89322
+      "symbol": "PUMPUSDT",
+      "price": 0.003247,
+      "change_24h": 4.271,
+      "quote_volume": 17158780.905416
     },
     {
-      "symbol": "LTCUSDT",
-      "price": 41.69,
-      "change_24h": -0.785,
-      "quote_volume": 9767048.33177
-    },
-    {
-      "symbol": "BIGTIMEUSDT",
-      "price": 0.00505,
-      "change_24h": 25.31,
-      "quote_volume": 9610217.14749
-    },
-    {
-      "symbol": "ADAUSDT",
-      "price": 0.1246,
-      "change_24h": -1.812,
-      "quote_volume": 8761554.05043
-    },
-    {
-      "symbol": "PEPEUSDT",
-      "price": 3.76e-06,
-      "change_24h": -1.828,
-      "quote_volume": 8423232.90934747
-    },
-    {
-      "symbol": "SUIUSDT",
-      "price": 0.5666,
-      "change_24h": -0.474,
-      "quote_volume": 7675490.28341
+      "symbol": "TAOUSDT",
+      "price": 180.6,
+      "change_24h": -1.041,
+      "quote_volume": 15398531.38327
     },
     {
       "symbol": "RWUSDUSDT",
-      "price": 0.9998,
-      "change_24h": -0.01,
-      "quote_volume": 7103217.5594
+      "price": 0.9999,
+      "change_24h": 0.02,
+      "quote_volume": 15185329.6289
     },
     {
-      "symbol": "TRXUSDT",
-      "price": 0.2865,
-      "change_24h": 0.175,
-      "quote_volume": 6920400.48833
+      "symbol": "HYPEUSDT",
+      "price": 69.15,
+      "change_24h": 0.203,
+      "quote_volume": 12712470.81429
     },
     {
-      "symbol": "LINKUSDT",
-      "price": 7.745,
-      "change_24h": -0.629,
-      "quote_volume": 6495417.87713
+      "symbol": "SOXLBUSDT",
+      "price": 37.2,
+      "change_24h": -1.873,
+      "quote_volume": 11930957.38693
+    },
+    {
+      "symbol": "HOMEUSDT",
+      "price": 0.00943,
+      "change_24h": 26.07,
+      "quote_volume": 11374644.64098
+    },
+    {
+      "symbol": "LTCUSDT",
+      "price": 41.73,
+      "change_24h": -0.215,
+      "quote_volume": 10325907.27875
+    },
+    {
+      "symbol": "ADAUSDT",
+      "price": 0.1236,
+      "change_24h": -1.905,
+      "quote_volume": 10300389.1694
+    },
+    {
+      "symbol": "SAHARAUSDT",
+      "price": 0.00446,
+      "change_24h": -2.62,
+      "quote_volume": 9618963.32733
+    },
+    {
+      "symbol": "SUIUSDT",
+      "price": 0.5613,
+      "change_24h": -0.213,
+      "quote_volume": 8625425.20395
+    },
+    {
+      "symbol": "PEPEUSDT",
+      "price": 3.74e-06,
+      "change_24h": -0.796,
+      "quote_volume": 8340812.23831816
+    },
+    {
+      "symbol": "RLUSDUSDT",
+      "price": 1.0006,
+      "change_24h": -0.02,
+      "quote_volume": 8038947.7081
     },
     {
       "symbol": "FDUSDUSDT",
       "price": 0.9967,
-      "change_24h": -0.19,
-      "quote_volume": 6467607.7408
+      "change_24h": -0.16,
+      "quote_volume": 7439913.5896
     },
     {
-      "symbol": "SOXLBUSDT",
-      "price": 39.2,
-      "change_24h": 3.185,
-      "quote_volume": 6235369.39169
+      "symbol": "TRXUSDT",
+      "price": 0.2859,
+      "change_24h": -0.209,
+      "quote_volume": 7393169.56828
+    },
+    {
+      "symbol": "PROMUSDT",
+      "price": 4.305,
+      "change_24h": 9.793,
+      "quote_volume": 6905751.81656
+    },
+    {
+      "symbol": "LINKUSDT",
+      "price": 7.658,
+      "change_24h": -1.391,
+      "quote_volume": 6870961.80455
+    },
+    {
+      "symbol": "NVDABUSDT",
+      "price": 139.93,
+      "change_24h": -0.752,
+      "quote_volume": 6267532.23414
     },
     {
       "symbol": "PNUTUSDT",
@@ -192,298 +198,292 @@
       "quote_volume": 6210593.14453
     },
     {
-      "symbol": "PROMUSDT",
-      "price": 4.371,
-      "change_24h": 11.052,
-      "quote_volume": 6030596.204
-    },
-    {
-      "symbol": "ATUSDT",
-      "price": 0.0487,
-      "change_24h": -4.51,
-      "quote_volume": 4906876.3689
-    },
-    {
-      "symbol": "THEUSDT",
-      "price": 0.0254,
-      "change_24h": 25.123,
-      "quote_volume": 4599340.88566
-    },
-    {
-      "symbol": "WLDUSDT",
-      "price": 0.2499,
-      "change_24h": -2.345,
-      "quote_volume": 4411707.05148
-    },
-    {
-      "symbol": "DYMUSDT",
-      "price": 0.00863,
-      "change_24h": -2.376,
-      "quote_volume": 4089801.8437
-    },
-    {
-      "symbol": "ARBUSDT",
-      "price": 0.1014,
-      "change_24h": -3.886,
-      "quote_volume": 3872467.19609
-    },
-    {
-      "symbol": "PIXELUSDT",
-      "price": 0.0026,
-      "change_24h": 5.691,
-      "quote_volume": 3706763.722939
-    },
-    {
-      "symbol": "NVDABUSDT",
-      "price": 143.1,
-      "change_24h": 1.095,
-      "quote_volume": 3592481.3836
+      "symbol": "BIGTIMEUSDT",
+      "price": 0.00458,
+      "change_24h": -23.539,
+      "quote_volume": 5796924.405
     },
     {
       "symbol": "ZROUSDT",
-      "price": 0.602,
-      "change_24h": -2.746,
-      "quote_volume": 3578800.6773
+      "price": 0.567,
+      "change_24h": -7.353,
+      "quote_volume": 5781994.72423
     },
     {
-      "symbol": "CATIUSDT",
-      "price": 0.04411,
-      "change_24h": -0.294,
-      "quote_volume": 3468801.021966
+      "symbol": "WLDUSDT",
+      "price": 0.2458,
+      "change_24h": -2.692,
+      "quote_volume": 5147421.75002
     },
     {
-      "symbol": "IDUSDT",
-      "price": 0.0204,
-      "change_24h": 3.553,
-      "quote_volume": 3404362.4851
-    },
-    {
-      "symbol": "EULUSDT",
-      "price": 0.704,
-      "change_24h": 0.428,
-      "quote_volume": 3372022.02984
-    },
-    {
-      "symbol": "ALGOUSDT",
-      "price": 0.1035,
-      "change_24h": -2.908,
-      "quote_volume": 3111187.4452
-    },
-    {
-      "symbol": "AVAXUSDT",
-      "price": 5.734,
-      "change_24h": -0.035,
-      "quote_volume": 3063544.32609
-    },
-    {
-      "symbol": "CFGUSDT",
-      "price": 0.0613,
-      "change_24h": 6.794,
-      "quote_volume": 2891947.77592
-    },
-    {
-      "symbol": "MONUSDT",
-      "price": 0.00894,
-      "change_24h": -1.226,
-      "quote_volume": 2855568.942322
-    },
-    {
-      "symbol": "AAVEUSDT",
-      "price": 94.68,
-      "change_24h": 0.244,
-      "quote_volume": 2754764.62156
-    },
-    {
-      "symbol": "MIRAUSDT",
-      "price": 0.02566,
-      "change_24h": 1.785,
-      "quote_volume": 2746292.327839
-    },
-    {
-      "symbol": "INITUSDT",
-      "price": 0.25712,
-      "change_24h": 0.371,
-      "quote_volume": 2540887.303737
-    },
-    {
-      "symbol": "XLMUSDT",
-      "price": 0.1137,
-      "change_24h": -1.388,
-      "quote_volume": 2413618.6967
+      "symbol": "THEUSDT",
+      "price": 0.0226,
+      "change_24h": 10.784,
+      "quote_volume": 5133866.19539
     },
     {
       "symbol": "XUSDUSDT",
       "price": 1.0006,
-      "change_24h": -0.01,
-      "quote_volume": 2412375.9111
+      "change_24h": -0.02,
+      "quote_volume": 4940221.171
     },
     {
-      "symbol": "ONDOUSDT",
-      "price": 0.1523,
-      "change_24h": -0.717,
-      "quote_volume": 2408702.05755
+      "symbol": "ATUSDT",
+      "price": 0.0471,
+      "change_24h": -7.101,
+      "quote_volume": 4446787.15277
     },
     {
-      "symbol": "HBARUSDT",
-      "price": 0.04668,
-      "change_24h": 0.043,
-      "quote_volume": 2340896.22278
+      "symbol": "PAXGUSDT",
+      "price": 3581.89,
+      "change_24h": -0.917,
+      "quote_volume": 4349344.560994
     },
     {
-      "symbol": "BELUSDT",
-      "price": 0.0808,
-      "change_24h": 4.799,
-      "quote_volume": 2243877.60702
+      "symbol": "ARBUSDT",
+      "price": 0.0998,
+      "change_24h": -4.038,
+      "quote_volume": 4180059.59463
     },
     {
-      "symbol": "DIAUSDT",
-      "price": 0.1502,
-      "change_24h": 2.456,
-      "quote_volume": 2228936.10453
-    },
-    {
-      "symbol": "GRAMUSDT",
-      "price": 0.72,
-      "change_24h": -0.552,
-      "quote_volume": 2169700.81781
-    },
-    {
-      "symbol": "ZILUSDT",
-      "price": 0.001094,
-      "change_24h": 6.732,
-      "quote_volume": 2151385.3284608
-    },
-    {
-      "symbol": "TRUMPUSDT",
-      "price": 0.74,
-      "change_24h": -0.804,
-      "quote_volume": 2150801.913479
-    },
-    {
-      "symbol": "MSTRBUSDT",
-      "price": 65.86,
-      "change_24h": 0.274,
-      "quote_volume": 2117118.49462
-    },
-    {
-      "symbol": "EDENUSDT",
-      "price": 0.04954,
-      "change_24h": -3.506,
-      "quote_volume": 2065781.863003
-    },
-    {
-      "symbol": "FETUSDT",
-      "price": 0.078,
-      "change_24h": -1.266,
-      "quote_volume": 2057710.14139
+      "symbol": "DYMUSDT",
+      "price": 0.00863,
+      "change_24h": 0.818,
+      "quote_volume": 3814478.59163
     },
     {
       "symbol": "XAUTUSDT",
-      "price": 3627.41,
-      "change_24h": 0.044,
-      "quote_volume": 2023130.715215
+      "price": 3588.92,
+      "change_24h": -0.996,
+      "quote_volume": 3771634.14043
+    },
+    {
+      "symbol": "PIXELUSDT",
+      "price": 0.00253,
+      "change_24h": -0.394,
+      "quote_volume": 3711592.841871
+    },
+    {
+      "symbol": "VTHOUSDT",
+      "price": 0.00042,
+      "change_24h": 10.818,
+      "quote_volume": 3628300.009019
+    },
+    {
+      "symbol": "EULUSDT",
+      "price": 0.687,
+      "change_24h": -1.717,
+      "quote_volume": 3528244.66246
+    },
+    {
+      "symbol": "BELUSDT",
+      "price": 0.0901,
+      "change_24h": 15.661,
+      "quote_volume": 3376127.05656
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "price": 5.658,
+      "change_24h": -1.17,
+      "quote_volume": 3349392.32178
+    },
+    {
+      "symbol": "ALGOUSDT",
+      "price": 0.1032,
+      "change_24h": -3.28,
+      "quote_volume": 3338334.7216
+    },
+    {
+      "symbol": "CATIUSDT",
+      "price": 0.04601,
+      "change_24h": 6.382,
+      "quote_volume": 3232892.260528
+    },
+    {
+      "symbol": "AAVEUSDT",
+      "price": 93.76,
+      "change_24h": -0.552,
+      "quote_volume": 3104165.69222
+    },
+    {
+      "symbol": "MONUSDT",
+      "price": 0.008777,
+      "change_24h": -1.238,
+      "quote_volume": 2905593.361635
+    },
+    {
+      "symbol": "XLMUSDT",
+      "price": 0.1121,
+      "change_24h": -2.437,
+      "quote_volume": 2800250.9696
     },
     {
       "symbol": "FFUSDT",
-      "price": 0.03667,
-      "change_24h": -8.554,
-      "quote_volume": 1938596.962091
+      "price": 0.0349,
+      "change_24h": -12.046,
+      "quote_volume": 2739414.601087
     },
     {
-      "symbol": "BCHUSDT",
-      "price": 186.1,
-      "change_24h": 0.486,
-      "quote_volume": 1910687.4971
+      "symbol": "ONDOUSDT",
+      "price": 0.1507,
+      "change_24h": -1.115,
+      "quote_volume": 2678096.97555
+    },
+    {
+      "symbol": "INITUSDT",
+      "price": 0.25321,
+      "change_24h": -1.24,
+      "quote_volume": 2649584.249312
+    },
+    {
+      "symbol": "GRAMUSDT",
+      "price": 0.71,
+      "change_24h": -1.114,
+      "quote_volume": 2645472.23074
+    },
+    {
+      "symbol": "TRUMPUSDT",
+      "price": 0.733,
+      "change_24h": -1.478,
+      "quote_volume": 2523175.655572
+    },
+    {
+      "symbol": "MSTRBUSDT",
+      "price": 64.1,
+      "change_24h": -2.287,
+      "quote_volume": 2522225.76709
+    },
+    {
+      "symbol": "ANTBUSDT",
+      "price": 157.28,
+      "change_24h": 0.268,
+      "quote_volume": 2501613.3689
+    },
+    {
+      "symbol": "HBARUSDT",
+      "price": 0.04601,
+      "change_24h": -0.519,
+      "quote_volume": 2479518.00516
+    },
+    {
+      "symbol": "SOXSBUSDT",
+      "price": 38.63,
+      "change_24h": 2.331,
+      "quote_volume": 2467409.0325
     },
     {
       "symbol": "INJUSDT",
-      "price": 5.075,
-      "change_24h": -1.894,
-      "quote_volume": 1907711.0216
+      "price": 5.018,
+      "change_24h": -1.704,
+      "quote_volume": 2434051.38966
+    },
+    {
+      "symbol": "BIOUSDT",
+      "price": 0.01273,
+      "change_24h": 0.236,
+      "quote_volume": 2395751.089313
+    },
+    {
+      "symbol": "ZILUSDT",
+      "price": 0.001108,
+      "change_24h": 12.259,
+      "quote_volume": 2387557.9159527
     },
     {
       "symbol": "CRCLBUSDT",
-      "price": 47.84,
-      "change_24h": -0.209,
-      "quote_volume": 1888900.4509
+      "price": 46.86,
+      "change_24h": -2.028,
+      "quote_volume": 2332022.263
     },
     {
-      "symbol": "ICPUSDT",
-      "price": 1.411,
-      "change_24h": -1.052,
-      "quote_volume": 1882471.21342
+      "symbol": "IDUSDT",
+      "price": 0.0192,
+      "change_24h": -11.111,
+      "quote_volume": 2297824.5252
+    },
+    {
+      "symbol": "FETUSDT",
+      "price": 0.0768,
+      "change_24h": -1.031,
+      "quote_volume": 2289834.90839
     },
     {
       "symbol": "EURUSDT",
-      "price": 1.0699,
-      "change_24h": -0.084,
-      "quote_volume": 1841627.74802
+      "price": 1.0692,
+      "change_24h": -0.159,
+      "quote_volume": 2255684.21272
+    },
+    {
+      "symbol": "BCHUSDT",
+      "price": 184.4,
+      "change_24h": 0.109,
+      "quote_volume": 2253583.8345
+    },
+    {
+      "symbol": "SNDKBUSDT",
+      "price": 86.61,
+      "change_24h": -1.017,
+      "quote_volume": 2204477.9594
+    },
+    {
+      "symbol": "HOLOUSDT",
+      "price": 0.0352,
+      "change_24h": 5.389,
+      "quote_volume": 2110765.09302
+    },
+    {
+      "symbol": "QNTUSDT",
+      "price": 115.61,
+      "change_24h": -1.784,
+      "quote_volume": 2091575.53504
+    },
+    {
+      "symbol": "MIRAUSDT",
+      "price": 0.02474,
+      "change_24h": -12.641,
+      "quote_volume": 1998517.60523
+    },
+    {
+      "symbol": "DASHUSDT",
+      "price": 29.09,
+      "change_24h": -1.789,
+      "quote_volume": 1905572.74842
+    },
+    {
+      "symbol": "EDENUSDT",
+      "price": 0.04918,
+      "change_24h": -2.864,
+      "quote_volume": 1887708.84437
+    },
+    {
+      "symbol": "ALTUSDT",
+      "price": 0.00379,
+      "change_24h": -2.821,
+      "quote_volume": 1838670.17083
     },
     {
       "symbol": "MEMEUSDT",
       "price": 0.000368,
-      "change_24h": 0.546,
-      "quote_volume": 1826073.151688
+      "change_24h": 0.272,
+      "quote_volume": 1831038.575094
     },
     {
-      "symbol": "HOLOUSDT",
-      "price": 0.0339,
-      "change_24h": 2.727,
-      "quote_volume": 1824054.79436
+      "symbol": "ICPUSDT",
+      "price": 1.407,
+      "change_24h": 0.285,
+      "quote_volume": 1798237.60241
     },
     {
-      "symbol": "MOVEUSDT",
-      "price": 0.004169,
-      "change_24h": -13.362,
-      "quote_volume": 1758969.6149616
+      "symbol": "EWYBUSDT",
+      "price": 125.12,
+      "change_24h": -0.548,
+      "quote_volume": 1751965.30536
     },
     {
-      "symbol": "QNTUSDT",
-      "price": 116.74,
-      "change_24h": -1.775,
-      "quote_volume": 1730899.88896
-    },
-    {
-      "symbol": "ALTUSDT",
-      "price": 0.00385,
-      "change_24h": -1.028,
-      "quote_volume": 1722048.63858
-    },
-    {
-      "symbol": "PSGUSDT",
-      "price": 0.256,
-      "change_24h": -10.175,
-      "quote_volume": 1715835.23356
-    },
-    {
-      "symbol": "DASHUSDT",
-      "price": 29.62,
-      "change_24h": -0.604,
-      "quote_volume": 1713089.55624
-    },
-    {
-      "symbol": "BIOUSDT",
-      "price": 0.01312,
-      "change_24h": 4.459,
-      "quote_volume": 1669007.391357
-    },
-    {
-      "symbol": "USDEUSDT",
-      "price": 1.0006,
-      "change_24h": -0.02,
-      "quote_volume": 1600730.0028
-    },
-    {
-      "symbol": "AEROUSDT",
-      "price": 0.4084,
-      "change_24h": -0.415,
-      "quote_volume": 1567689.81872
-    },
-    {
-      "symbol": "ASTERUSDT",
-      "price": 0.397,
-      "change_24h": -0.526,
-      "quote_volume": 1494950.914412
+      "symbol": "DOTUSDT",
+      "price": 0.53,
+      "change_24h": -0.935,
+      "quote_volume": 1728418.6584
     }
   ]
 }
